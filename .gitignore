@@ -1,0 +1,10 @@
+downloads/
+payload/weasel/
+payload/weasel_x86/
+payload/rime-ice/
+outputs/
+updater/*.exe
+codex-review-*.log
+codex-review-*.md
+_verify_deploy/
+_acl_test/

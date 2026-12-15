@@ -1,0 +1,22 @@
+# Rime 全局自定义配置（默认启用雾凇拼音 + 5 候选横向布局）
+# 注意：本文件受热更新器保护，在线更新雾凇拼音时不会被覆盖。
+
+patch:
+  schema_list:
+    - schema: rime_ice              # 雾凇拼音（默认主方案）
+    - schema: double_pinyin         # 自然码双拼
+    - schema: double_pinyin_flypy   # 小鹤双拼
+    - schema: double_pinyin_mspy    # 微软双拼
+
+  menu:
+    page_size: 5                    # 每页 5 个候选词，匹配截图样式
+
+  ascii_composer:
+    good_old_caps_lock: true
+    switch_key:
+      Shift_L: commit_code
+      Shift_R: inline_ascii
+      Control_L: noop
+      Control_R: noop
+      Caps_Lock: clear
+      Eisu_toggle: clear

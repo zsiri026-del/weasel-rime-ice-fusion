@@ -1,0 +1,29 @@
+# 雾凇拼音离线记忆、输入习惯与首选字增强配置
+# 注意：本文件受热更新器与覆盖安装保护，更新时不会被覆盖。
+
+patch:
+  # 1. 强化离线用户词典记忆与输入习惯自动调频
+  translator/enable_user_dict: true        # 开启离线 LevelDB 用户词库（rime_ice.userdb），记录个人高频习惯
+  translator/enable_encoder: true          # 开启自动造词记忆，常用组合自动记住
+  translator/encode_commit_history: true   # 将连续上屏历史自动学习为短语
+  translator/enable_sentence: true         # 开启整句联想输入
+  translator/enable_completion: true       # 开启长词补全
+  translator/max_phrase_length: 10         # 自动记忆最长词组字数
+  translator/initial_quality: 1.2          # 保持主拼音权重高于英文混输
+
+  # 2. 自定义首选词/短语置顶（由「雾凇拼音热更新与首选字」工具可视化管理 custom_phrase.txt）
+  custom_phrase/user_dict: custom_phrase
+  custom_phrase/initial_quality: 99        # 权重 99，使自定义短语优先展示
+
+  # 3. 过滤器级置顶候选项（pin_cand_filter）：用于强制固定高频单字候选顺序
+  # 说明：此规则独立于 custom_phrase.txt，如需调整高频单字顺序请直接编辑本文件并重新部署。
+  # 格式：- <拼音编码><Tab><首选字1> <首选字2>
+  pin_cand_filter/+:
+    - de	的 地 得
+    - zai	在 再
+    - yi	一 以 已
+    - bu	不 部
+    - shi	是 时 事
+    - le	了 乐
+    - he	和 河 核
+    - you	有 又 由

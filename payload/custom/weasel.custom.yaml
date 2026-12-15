@@ -1,0 +1,167 @@
+# Weasel 小狼毫自定义外观配置（融合版：内置 6 款原创皮肤，支持热更新工具一键切换）
+# 注意：本文件受热更新器与覆盖安装保护，在线更新雾凇拼音时不会被覆盖。
+
+patch:
+  show_notifications: true
+  show_notifications_time: 1200
+  global_ascii: false
+
+  style/color_scheme: qinglv_liuli
+  style/color_scheme_dark: qinglv_liuli
+  style/font_face: "Microsoft YaHei"
+  style/label_font_face: "Microsoft YaHei"
+  style/comment_font_face: "Microsoft YaHei"
+  style/font_point: 13
+  style/label_font_point: 13
+  style/comment_font_point: 11
+  style/horizontal: true
+  style/inline_preedit: false
+  style/preedit_type: composition
+  style/label_format: "%s."
+  style/display_tray_icon: true
+  style/hover_type: semi_light
+  style/paging_on_scroll: true
+
+  style/layout/align_type: center
+  style/layout/min_width: 280
+  style/layout/max_width: 0
+  style/layout/min_height: 0
+  style/layout/max_height: 0
+  style/layout/border_width: 2
+  style/layout/margin_x: 14
+  style/layout/margin_y: 10
+  style/layout/spacing: 10
+  style/layout/candidate_spacing: 12
+  style/layout/hilite_spacing: 4
+  style/layout/hilite_padding: 4
+  style/layout/corner_radius: 6
+  style/layout/round_corner: 4
+  style/layout/shadow_radius: 6
+  style/layout/shadow_offset_x: 0
+  style/layout/shadow_offset_y: 3
+
+  # === 1. 青绿琉璃（经典默认，还原参考图） ===
+  preset_color_schemes/qinglv_liuli:
+    name: "青绿琉璃／Jade Mist"
+    author: "Weasel-RimeIce"
+    back_color: 0xF2705F20                     # #205F70
+    border_color: 0xFFA8964D                   # #4D96A8
+    shadow_color: 0x66000000
+    text_color: 0xFFF8F2DE                     # #DEF2F8
+    hilited_text_color: 0xFFFFFFFF
+    hilited_back_color: 0x00000000
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_candidate_label_color: 0xFFF5EED8
+    hilited_candidate_back_color: 0x8C827029   # #297082
+    hilited_candidate_border_color: 0x99A6964B
+    candidate_text_color: 0xFFF4ECE0           # #E0ECF4
+    candidate_back_color: 0x00000000
+    label_color: 0xFFE6D8B8                    # #B8D8E6
+    comment_text_color: 0xFFC8B88C
+    prevpage_color: 0xFFD8C69A
+    nextpage_color: 0xFFF5EED8
+
+  # === 2. 寒梅映雪（国风宋瓷：寒烟黛青 + 朱砂红梅 + 暖玉金） ===
+  preset_color_schemes/hanmei_yingxue:
+    name: "寒梅映雪／Winter Plum"
+    author: "Weasel-RimeIce"
+    back_color: 0xF24E4114                     # #14414E 寒烟深青
+    border_color: 0xFFC4B678                   # #78B6C4 霜青细框
+    shadow_color: 0x70000000
+    text_color: 0xFFEFF8FC                     # #FCF8EF 霜白编码
+    hilited_text_color: 0xFFCCF0FA             # #FAF0CC 暖玉白
+    hilited_back_color: 0x00000000
+    hilited_candidate_text_color: 0xFFFFFFFF   # 纯白首选
+    hilited_candidate_label_color: 0xFFAFE0F8  # #F8E0AF 暖金序号
+    hilited_candidate_back_color: 0xCC4B45B8   # #B8454B 朱砂红梅胶囊
+    hilited_candidate_border_color: 0xCC7276E0 # #E07672 梅瓣光晕边
+    candidate_text_color: 0xFFF4F7F9           # #F9F7F4 瑞雪白
+    candidate_back_color: 0x00000000
+    label_color: 0xFFB8D6E8                    # #E8D6B8 淡玉金序号
+    comment_text_color: 0xFFBDAE88
+    prevpage_color: 0xFFB8D6E8
+    nextpage_color: 0xFFCCF0FA
+
+  # === 3. 赛博霓虹（未来暗夜：曜石紫黑 + 激光青蓝 + 电光品红） ===
+  preset_color_schemes/cyber_neon:
+    name: "赛博霓虹／Cyber Neon"
+    author: "Weasel-RimeIce"
+    back_color: 0xF21F100E                     # #0E101F 深空暗紫黑
+    border_color: 0xFFFFF000                   # #00F0FF 激光霓虹青
+    shadow_color: 0x88300820
+    text_color: 0xFFFFE878                     # #78E8FF 荧光冰蓝编码
+    hilited_text_color: 0xFFFFF8B8             # #B8F8FF
+    hilited_back_color: 0x00000000
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_candidate_label_color: 0xFFFFF280  # #80F2FF
+    hilited_candidate_back_color: 0xD9852AFF   # #FF2A85 电光品红高亮
+    hilited_candidate_border_color: 0xFFFF78FF # #FF78FF
+    candidate_text_color: 0xFFF5E6E0           # #E0E6F5 冷白候选
+    candidate_back_color: 0x00000000
+    label_color: 0xFFE6B860                    # #60B8E6 霓虹蓝序号
+    comment_text_color: 0xFFC088A8
+    prevpage_color: 0xFFE6B860
+    nextpage_color: 0xFFFFF000
+
+  # === 4. 琥珀流金（黑金奢华：曜石黑 + 鎏金细边 + 暖琥珀胶囊，百搭 Lucent Obsidian） ===
+  preset_color_schemes/amber_obsidian:
+    name: "琥珀流金／Amber Obsidian"
+    author: "Weasel-RimeIce"
+    back_color: 0xF5141416                     # #161414 曜石黑
+    border_color: 0xFF37AFD4                   # #D4AF37 鎏金细边
+    shadow_color: 0x80000000
+    text_color: 0xFF9CDCF2                     # #F2DC9C 香槟金编码
+    hilited_text_color: 0xFFD4F2FF             # #FFF2D4
+    hilited_back_color: 0x00000000
+    hilited_candidate_text_color: 0xFF121418   # #181412 深曜石文字（高对比度）
+    hilited_candidate_label_color: 0xFF202630
+    hilited_candidate_back_color: 0xEB46B8E6   # #E6B846 琥珀流金胶囊
+    hilited_candidate_border_color: 0xFF78D8FF # #FFD878
+    candidate_text_color: 0xFFE8F0F4           # #F4F0E8 象牙白
+    candidate_back_color: 0x00000000
+    label_color: 0xFF6EA8C8                    # #C8A86E 暖金序号
+    comment_text_color: 0xFF708898
+    prevpage_color: 0xFF6EA8C8
+    nextpage_color: 0xFF9CDCF2
+
+  # === 5. 樱吹绯雪（日系柔雾：樱霜浅底 + 绯樱柔粉 + 胭脂高亮，浅色桌面绝配） ===
+  preset_color_schemes/sakura_mist:
+    name: "樱吹绯雪／Sakura Mist"
+    author: "Weasel-RimeIce"
+    back_color: 0xF5F7F4FD                     # #FDF4F7 樱霜柔白
+    border_color: 0xFFBAA2F2                   # #F2A2BA 绯樱边框
+    shadow_color: 0x33402030
+    text_color: 0xFF68489C                     # #9C4868 樱梅深红编码
+    hilited_text_color: 0xFF502880             # #802850
+    hilited_back_color: 0x00000000
+    hilited_candidate_text_color: 0xFFFFFFFF   # 纯白首选
+    hilited_candidate_label_color: 0xFFF0E4FF
+    hilited_candidate_back_color: 0xE6825BD9   # #D95B82 胭脂樱粉胶囊
+    hilited_candidate_border_color: 0xFF9874E8
+    candidate_text_color: 0xFF483842           # #423848 雅致墨灰
+    candidate_back_color: 0x00000000
+    label_color: 0xFF967EB8                    # #B87E96 柔粉序号
+    comment_text_color: 0xFFA090A8
+    prevpage_color: 0xFF967EB8
+    nextpage_color: 0xFF825BD9
+
+  # === 6. 翡翠森屿（极光森系：深松墨绿 + 薄荷极光边 + 翡翠玉石胶囊） ===
+  preset_color_schemes/emerald_forest:
+    name: "翡翠森屿／Emerald Forest"
+    author: "Weasel-RimeIce"
+    back_color: 0xF222290F                     # #0F2922 深松墨绿
+    border_color: 0xFFB3E04C                   # #4CE0B3 极光薄荷边
+    shadow_color: 0x66000000
+    text_color: 0xFFD8F6B8                     # #B8F6D8 晨雾薄荷编码
+    hilited_text_color: 0xFFEFFFF4             # #F4FFEF
+    hilited_back_color: 0x00000000
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_candidate_label_color: 0xFFC8FAD0  # #D0FAC8
+    hilited_candidate_back_color: 0xD9556B1D   # #1D6B55 翡翠玉石胶囊
+    hilited_candidate_border_color: 0xCC9EE068 # #68E09E
+    candidate_text_color: 0xFFE6F4E2           # #E2F4E6 浅雾白绿
+    candidate_back_color: 0x00000000
+    label_color: 0xFFA6D482                    # #82D4A6 翠绿序号
+    comment_text_color: 0xFF8EA878
+    prevpage_color: 0xFFA6D482
+    nextpage_color: 0xFFB3E04C
