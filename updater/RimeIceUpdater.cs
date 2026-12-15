@@ -57,14 +57,19 @@ namespace RimeIceUpdater
         public string Id;
         public string Name;
         public string Desc;
+        public string MarkText;
+        public string LabelFormat;
         public Color BackColor;
         public Color BorderColor;
+        public Color GlowColor;
         public Color PreeditColor;
+        public Color MarkColor;
         public Color HiliteBackColor;
         public Color HiliteBorderColor;
         public Color HiliteTextColor;
         public Color HiliteLabelColor;
         public Color CandTextColor;
+        public Color CandBorderColor;
         public Color LabelColor;
         public string YamlBlock;
     }
@@ -105,7 +110,7 @@ namespace RimeIceUpdater
     public class MainForm : Form
     {
         private const string FALLBACK_WEASEL_VER = "0.17.4";
-        private const string LOCAL_FUSION_VER = "1.0.0";
+        private const string LOCAL_FUSION_VER = "1.1.0";
         private const string FUSION_REPO = "zsiri026-del/weasel-rime-ice-fusion";
         private static readonly string[] ProtectedExact = new[]
         {
@@ -272,10 +277,10 @@ namespace RimeIceUpdater
                     }
                     catch { }
 
-                    // 2. 检查您的融合版仓库 (皮肤/图标/热更新工具)
+                    // 2. 检查您的融合版仓库 (优先走直连畅通的 api.github.com，失败回退 raw.githubusercontent.com)
                     try
                     {
-                        string fJson = FetchStringDirectOrProxySync("https://raw.githubusercontent.com/" + FUSION_REPO + "/main/release-manifest.json");
+                        string fJson = FetchFusionManifestSync();
                         var fm = _json.Deserialize<FusionReleaseManifest>(fJson);
                         if (fm != null && IsRemoteNewer(fm.fusion_version, LOCAL_FUSION_VER))
                         {
@@ -303,6 +308,61 @@ namespace RimeIceUpdater
                 ShowBalloonPush("小狼毫 × 雾凇拼音 发现新更新", string.Join("\n", notes) + "\n点击此通知立即打开热更新比对。");
             }
             catch { }
+        }
+
+        private string FetchFusionManifestSync()
+        {
+            var urls = new[]
+            {
+                Tuple.Create("https://api.github.com/repos/" + FUSION_REPO + "/contents/release-manifest.json", true),
+                Tuple.Create("https://raw.githubusercontent.com/" + FUSION_REPO + "/main/release-manifest.json", false)
+            };
+            foreach (var u in urls)
+            {
+                foreach (bool useProxy in new[] { false, true })
+                {
+                    try
+                    {
+                        using (var client = CreateClient(useProxy))
+                        {
+                            if (u.Item2) client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github.raw+json");
+                            var resp = client.GetAsync(u.Item1).GetAwaiter().GetResult();
+                            resp.EnsureSuccessStatusCode();
+                            return resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                        }
+                    }
+                    catch { }
+                }
+            }
+            throw new Exception("融合版推送源不可用");
+        }
+
+        private async Task<string> FetchFusionManifestAsync()
+        {
+            var urls = new[]
+            {
+                Tuple.Create("https://api.github.com/repos/" + FUSION_REPO + "/contents/release-manifest.json", true),
+                Tuple.Create("https://raw.githubusercontent.com/" + FUSION_REPO + "/main/release-manifest.json", false)
+            };
+            Exception lastErr = null;
+            foreach (var u in urls)
+            {
+                foreach (bool useProxy in new[] { false, true })
+                {
+                    try
+                    {
+                        using (var client = CreateClient(useProxy))
+                        {
+                            if (u.Item2) client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github.raw+json");
+                            var resp = await client.GetAsync(u.Item1);
+                            resp.EnsureSuccessStatusCode();
+                            return await resp.Content.ReadAsStringAsync();
+                        }
+                    }
+                    catch (Exception ex) { lastErr = ex; }
+                }
+            }
+            throw lastErr ?? new Exception("融合版推送源不可用");
         }
 
         private string FetchStringDirectOrProxySync(string url)
@@ -960,8 +1020,7 @@ namespace RimeIceUpdater
                 Log("正在检查融合版工具与皮肤更新 (" + FUSION_REPO + ")...");
                 try
                 {
-                    string fUrl = "https://raw.githubusercontent.com/" + FUSION_REPO + "/main/release-manifest.json";
-                    string fJson = await FetchStringSmartAsync(fUrl);
+                    string fJson = await FetchFusionManifestAsync();
                     _remoteFusion = _json.Deserialize<FusionReleaseManifest>(fJson);
                     if (_remoteFusion != null && IsRemoteNewer(_remoteFusion.fusion_version, LOCAL_FUSION_VER))
                     {
@@ -1831,24 +1890,28 @@ namespace RimeIceUpdater
             float pt = (float)_numFontPt.Value;
             int radius = (int)_numCornerRadius.Value;
             bool horiz = _chkHorizontal.Checked;
-            string[] cands = new[] { "累啊", "雷奥", "雷安", "雷啊", "类癌" };
+            string[] cands = new[] { "量子", "矩阵", "机甲", "星舰", "赛博" };
 
             using (var font = new Font("Microsoft YaHei", pt, GraphicsUnit.Point))
             {
-                int boxW = horiz ? 420 : 190;
-                int boxH = horiz ? (int)(pt * 4.8f + 26) : (int)(pt * 10.5f + 46);
-                int x = Math.Max(20, (_pnlSkinPreview.Width - boxW) / 2);
-                int y = Math.Max(20, (_pnlSkinPreview.Height - boxH) / 2);
+                int boxW = horiz ? 495 : 210;
+                int boxH = horiz ? (int)(pt * 4.9f + 30) : (int)(pt * 10.8f + 48);
+                int x = Math.Max(16, (_pnlSkinPreview.Width - boxW) / 2);
+                int y = Math.Max(16, (_pnlSkinPreview.Height - boxH) / 2);
                 var boxRect = new Rectangle(x, y, boxW, boxH);
 
-                // 阴影
-                using (var shPath = CreateRoundedRect(new Rectangle(x + 2, y + 5, boxW, boxH), Math.Max(2, radius)))
-                using (var shBrush = new SolidBrush(Color.FromArgb(85, 0, 0, 0)))
+                // 多层霓虹外发光光晕特效
+                for (int gStep = 4; gStep >= 1; gStep--)
                 {
-                    g.FillPath(shBrush, shPath);
+                    var glowRect = new Rectangle(x - gStep * 2, y - gStep * 2, boxW + gStep * 4, boxH + gStep * 4);
+                    using (var gPath = CreateRoundedRect(glowRect, Math.Max(2, radius + gStep)))
+                    using (var gBrush = new SolidBrush(Color.FromArgb(Math.Max(12, 36 - gStep * 7), sk.GlowColor)))
+                    {
+                        g.FillPath(gBrush, gPath);
+                    }
                 }
 
-                // 主体背景与描边
+                // 主体背景与高亮外框
                 using (var path = CreateRoundedRect(boxRect, Math.Max(1, radius)))
                 using (var backBrush = new SolidBrush(sk.BackColor))
                 using (var borderPen = new Pen(sk.BorderColor, 2f))
@@ -1857,11 +1920,24 @@ namespace RimeIceUpdater
                     g.DrawPath(borderPen, path);
                 }
 
+                // 科技风 HUD 四角能量折线装饰（预览增强）
+                if (!string.IsNullOrEmpty(sk.MarkText))
+                {
+                    int cl = 10;
+                    using (var hudPen = new Pen(sk.BorderColor, 2.5f))
+                    {
+                        g.DrawLines(hudPen, new[] { new Point(x + 4, y + 4 + cl), new Point(x + 4, y + 4), new Point(x + 4 + cl, y + 4) });
+                        g.DrawLines(hudPen, new[] { new Point(x + boxW - 4 - cl, y + 4), new Point(x + boxW - 4, y + 4), new Point(x + boxW - 4, y + 4 + cl) });
+                        g.DrawLines(hudPen, new[] { new Point(x + 4, y + boxH - 4 - cl), new Point(x + 4, y + boxH - 4), new Point(x + 4 + cl, y + boxH - 4) });
+                        g.DrawLines(hudPen, new[] { new Point(x + boxW - 4 - cl, y + boxH - 4), new Point(x + boxW - 4, y + boxH - 4), new Point(x + boxW - 4, y + boxH - 4 - cl) });
+                    }
+                }
+
                 // 编码行
                 int padX = 16, padY = 12;
                 using (var preBrush = new SolidBrush(sk.PreeditColor))
                 {
-                    g.DrawString("lei'a|", font, preBrush, x + padX, y + padY);
+                    g.DrawString("ke'ji|", font, preBrush, x + padX, y + padY);
                 }
 
                 // 候选行
@@ -1871,31 +1947,49 @@ namespace RimeIceUpdater
 
                 for (int i = 0; i < cands.Length; i++)
                 {
-                    string lbl = (i + 1) + ".";
+                    string lbl = sk.LabelFormat.Replace("%s", (i + 1).ToString());
                     string txt = cands[i];
+                    string mark = (i == 0 && !string.IsNullOrEmpty(sk.MarkText)) ? (sk.MarkText + " ") : "";
+                    SizeF szMark = string.IsNullOrEmpty(mark) ? SizeF.Empty : g.MeasureString(mark, font);
                     SizeF szLbl = g.MeasureString(lbl, font);
                     SizeF szTxt = g.MeasureString(txt, font);
-                    float itemW = szLbl.Width + szTxt.Width - 2;
+                    float itemW = szMark.Width + szLbl.Width + szTxt.Width - 2;
 
                     if (i == 0)
                     {
                         var pillRect = new Rectangle((int)(curX - 5), (int)(curY - 3), (int)(itemW + 10), (int)(lineH + 6));
                         using (var pillPath = CreateRoundedRect(pillRect, Math.Max(1, Math.Min(6, radius))))
                         using (var pillBrush = new SolidBrush(sk.HiliteBackColor))
-                        using (var pillPen = new Pen(sk.HiliteBorderColor, 1f))
+                        using (var pillPen = new Pen(sk.HiliteBorderColor, 1.5f))
                         {
                             g.FillPath(pillBrush, pillPath);
                             g.DrawPath(pillPen, pillPath);
                         }
+                        float tx = curX;
+                        if (!string.IsNullOrEmpty(mark))
+                        {
+                            using (var bM = new SolidBrush(sk.MarkColor))
+                                g.DrawString(mark, font, bM, tx, curY);
+                            tx += szMark.Width - 4;
+                        }
                         using (var bL = new SolidBrush(sk.HiliteLabelColor))
                         using (var bT = new SolidBrush(sk.HiliteTextColor))
                         {
-                            g.DrawString(lbl, font, bL, curX, curY);
-                            g.DrawString(txt, font, bT, curX + szLbl.Width - 4, curY);
+                            g.DrawString(lbl, font, bL, tx, curY);
+                            g.DrawString(txt, font, bT, tx + szLbl.Width - 4, curY);
                         }
                     }
                     else
                     {
+                        if (sk.CandBorderColor.A > 0)
+                        {
+                            var segRect = new Rectangle((int)(curX - 3), (int)(curY - 2), (int)(itemW + 6), (int)(lineH + 4));
+                            using (var segPath = CreateRoundedRect(segRect, Math.Max(1, Math.Min(4, radius))))
+                            using (var segPen = new Pen(sk.CandBorderColor, 1f))
+                            {
+                                g.DrawPath(segPen, segPath);
+                            }
+                        }
                         using (var bL = new SolidBrush(sk.LabelColor))
                         using (var bT = new SolidBrush(sk.CandTextColor))
                         {
@@ -1907,7 +2001,7 @@ namespace RimeIceUpdater
                     if (horiz)
                         curX += itemW + 10;
                     else
-                        curY += lineH + 6;
+                        curY += lineH + 8;
                 }
             }
         }
@@ -1957,13 +2051,14 @@ namespace RimeIceUpdater
                 sb.AppendLine("  style/horizontal: " + (_chkHorizontal.Checked ? "true" : "false"));
                 sb.AppendLine("  style/inline_preedit: false");
                 sb.AppendLine("  style/preedit_type: composition");
-                sb.AppendLine("  style/label_format: \"%s.\"");
+                sb.AppendLine("  style/label_format: \"" + sk.LabelFormat + "\"");
+                sb.AppendLine("  style/mark_text: \"" + sk.MarkText + "\"");
                 sb.AppendLine("  style/display_tray_icon: true");
                 sb.AppendLine("  style/hover_type: semi_light");
                 sb.AppendLine("  style/paging_on_scroll: true");
                 sb.AppendLine();
                 sb.AppendLine("  style/layout/align_type: center");
-                sb.AppendLine("  style/layout/min_width: 280");
+                sb.AppendLine("  style/layout/min_width: 300");
                 sb.AppendLine("  style/layout/max_width: 0");
                 sb.AppendLine("  style/layout/min_height: 0");
                 sb.AppendLine("  style/layout/max_height: 0");
@@ -1972,13 +2067,13 @@ namespace RimeIceUpdater
                 sb.AppendLine("  style/layout/margin_y: 10");
                 sb.AppendLine("  style/layout/spacing: 10");
                 sb.AppendLine("  style/layout/candidate_spacing: 12");
-                sb.AppendLine("  style/layout/hilite_spacing: 4");
-                sb.AppendLine("  style/layout/hilite_padding: 4");
+                sb.AppendLine("  style/layout/hilite_spacing: 5");
+                sb.AppendLine("  style/layout/hilite_padding: 5");
                 sb.AppendLine("  style/layout/corner_radius: " + (int)_numCornerRadius.Value);
                 sb.AppendLine("  style/layout/round_corner: " + Math.Min(4, (int)_numCornerRadius.Value));
-                sb.AppendLine("  style/layout/shadow_radius: 6");
+                sb.AppendLine("  style/layout/shadow_radius: " + (string.IsNullOrEmpty(sk.MarkText) ? 6 : 10));
                 sb.AppendLine("  style/layout/shadow_offset_x: 0");
-                sb.AppendLine("  style/layout/shadow_offset_y: 3");
+                sb.AppendLine("  style/layout/shadow_offset_y: " + (string.IsNullOrEmpty(sk.MarkText) ? 3 : 0));
                 sb.AppendLine();
 
                 foreach (var item in _skins)
@@ -2012,17 +2107,237 @@ namespace RimeIceUpdater
             {
                 new SkinPreset
                 {
+                    Id = "quantum_holo",
+                    Name = "1. ◈ 量子全息（科技风）",
+                    Desc = "深海星舰半透明玻璃底 + 激光青外发光 + ◈ 菱形核心徽标 + [1] HUD 序号 + 候选微光分格框。",
+                    MarkText = "◈",
+                    LabelFormat = "[%s]",
+                    BackColor = Color.FromArgb(235, 8, 19, 30),
+                    BorderColor = Color.FromArgb(255, 0, 240, 255),
+                    GlowColor = Color.FromArgb(255, 0, 240, 255),
+                    PreeditColor = Color.FromArgb(255, 128, 242, 255),
+                    MarkColor = Color.FromArgb(255, 0, 240, 255),
+                    HiliteBackColor = Color.FromArgb(204, 0, 90, 120),
+                    HiliteBorderColor = Color.FromArgb(255, 0, 240, 255),
+                    HiliteTextColor = Color.White,
+                    HiliteLabelColor = Color.FromArgb(255, 0, 240, 255),
+                    CandTextColor = Color.FromArgb(255, 224, 236, 245),
+                    CandBorderColor = Color.FromArgb(90, 0, 240, 255),
+                    LabelColor = Color.FromArgb(255, 80, 200, 230),
+                    YamlBlock =
+@"  preset_color_schemes/quantum_holo:
+    name: ""量子全息／Quantum Holo""
+    author: ""Weasel-RimeIce""
+    back_color: 0xEB1E1308
+    border_color: 0xFFFFF000
+    shadow_color: 0x88FFF000
+    text_color: 0xFFFFF280
+    hilited_text_color: 0xFFFFFFFF
+    hilited_back_color: 0x00000000
+    hilited_mark_color: 0xFFFFF000
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_candidate_label_color: 0xFFFFF000
+    hilited_candidate_back_color: 0xCC785A00
+    hilited_candidate_border_color: 0xFFFFF000
+    hilited_candidate_shadow_color: 0x66FFF000
+    candidate_text_color: 0xFFF5ECE0
+    candidate_back_color: 0x22382810
+    candidate_border_color: 0x45FFF000
+    label_color: 0xFFE6C850
+    comment_text_color: 0xFFA89870
+    prevpage_color: 0xFFE6C850
+    nextpage_color: 0xFFFFF000"
+                },
+                new SkinPreset
+                {
+                    Id = "cyber_overdrive",
+                    Name = "2. ⚡ 赛博超频（科技风）",
+                    Desc = "暗夜紫黑底 + 电光品红霓虹外框与紫红光晕 + ⚡ 高压闪电标 + 01· 赛博终端编号。",
+                    MarkText = "⚡",
+                    LabelFormat = "0%s·",
+                    BackColor = Color.FromArgb(238, 13, 10, 26),
+                    BorderColor = Color.FromArgb(255, 255, 42, 133),
+                    GlowColor = Color.FromArgb(255, 224, 32, 160),
+                    PreeditColor = Color.FromArgb(255, 96, 234, 255),
+                    MarkColor = Color.FromArgb(255, 255, 230, 0),
+                    HiliteBackColor = Color.FromArgb(217, 217, 30, 110),
+                    HiliteBorderColor = Color.FromArgb(255, 255, 88, 158),
+                    HiliteTextColor = Color.White,
+                    HiliteLabelColor = Color.FromArgb(255, 255, 230, 0),
+                    CandTextColor = Color.FromArgb(255, 240, 232, 246),
+                    CandBorderColor = Color.FromArgb(85, 255, 42, 133),
+                    LabelColor = Color.FromArgb(255, 200, 144, 224),
+                    YamlBlock =
+@"  preset_color_schemes/cyber_overdrive:
+    name: ""赛博超频／Cyber Overdrive""
+    author: ""Weasel-RimeIce""
+    back_color: 0xEE1A0A0D
+    border_color: 0xFF852AFF
+    shadow_color: 0x80A020E0
+    text_color: 0xFFFFEA60
+    hilited_text_color: 0xFFFFF8B8
+    hilited_back_color: 0x00000000
+    hilited_mark_color: 0xFF00E6FF
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_candidate_label_color: 0xFF00E6FF
+    hilited_candidate_back_color: 0xD96E1ED9
+    hilited_candidate_border_color: 0xFF9E58FF
+    hilited_candidate_shadow_color: 0x70852AFF
+    candidate_text_color: 0xFFF6E8F0
+    candidate_back_color: 0x2628121E
+    candidate_border_color: 0x45852AFF
+    label_color: 0xFFE090C8
+    comment_text_color: 0xFFB078A0
+    prevpage_color: 0xFFE090C8
+    nextpage_color: 0xFF852AFF"
+                },
+                new SkinPreset
+                {
+                    Id = "matrix_core",
+                    Name = "3. ▸ 矩阵终端（科技风）",
+                    Desc = "深空黑客绿黑底 + 矩阵荧光绿外框与脉冲辉光 + ▸ 命令行光标 + 1⟩ 终端尖括号编号。",
+                    MarkText = "▸",
+                    LabelFormat = "%s⟩",
+                    BackColor = Color.FromArgb(240, 5, 17, 11),
+                    BorderColor = Color.FromArgb(255, 0, 255, 136),
+                    GlowColor = Color.FromArgb(255, 0, 204, 85),
+                    PreeditColor = Color.FromArgb(255, 124, 255, 178),
+                    MarkColor = Color.FromArgb(255, 0, 255, 136),
+                    HiliteBackColor = Color.FromArgb(204, 13, 74, 46),
+                    HiliteBorderColor = Color.FromArgb(255, 0, 255, 136),
+                    HiliteTextColor = Color.White,
+                    HiliteLabelColor = Color.FromArgb(255, 0, 255, 136),
+                    CandTextColor = Color.FromArgb(255, 216, 244, 223),
+                    CandBorderColor = Color.FromArgb(85, 0, 255, 136),
+                    LabelColor = Color.FromArgb(255, 80, 208, 124),
+                    YamlBlock =
+@"  preset_color_schemes/matrix_core:
+    name: ""矩阵终端／Matrix Core""
+    author: ""Weasel-RimeIce""
+    back_color: 0xF00B1105
+    border_color: 0xFF88FF00
+    shadow_color: 0x7855CC00
+    text_color: 0xFFB2FF7C
+    hilited_text_color: 0xFFE0FFD0
+    hilited_back_color: 0x00000000
+    hilited_mark_color: 0xFF88FF00
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_candidate_label_color: 0xFF88FF00
+    hilited_candidate_back_color: 0xCC2E4A0D
+    hilited_candidate_border_color: 0xFF88FF00
+    hilited_candidate_shadow_color: 0x6666DD00
+    candidate_text_color: 0xFFDFF4D8
+    candidate_back_color: 0x24182810
+    candidate_border_color: 0x4588FF00
+    label_color: 0xFF7CD050
+    comment_text_color: 0xFF709C60
+    prevpage_color: 0xFF7CD050
+    nextpage_color: 0xFF88FF00"
+                },
+                new SkinPreset
+                {
+                    Id = "mecha_core",
+                    Name = "4. ❖ 机甲核心（科技风）",
+                    Desc = "钛合金曜石黑底 + 炽热熔金橙框与反应堆光晕 + ❖ 机甲菱标 + ⟨1⟩ 装甲棱角号（百搭 Lucent Obsidian）。",
+                    MarkText = "❖",
+                    LabelFormat = "⟨%s⟩",
+                    BackColor = Color.FromArgb(242, 18, 19, 22),
+                    BorderColor = Color.FromArgb(255, 255, 158, 27),
+                    GlowColor = Color.FromArgb(255, 224, 112, 16),
+                    PreeditColor = Color.FromArgb(255, 255, 214, 140),
+                    MarkColor = Color.FromArgb(255, 17, 18, 20),
+                    HiliteBackColor = Color.FromArgb(235, 255, 170, 34),
+                    HiliteBorderColor = Color.FromArgb(255, 255, 208, 112),
+                    HiliteTextColor = Color.FromArgb(255, 17, 18, 20),
+                    HiliteLabelColor = Color.FromArgb(255, 24, 32, 40),
+                    CandTextColor = Color.FromArgb(255, 242, 238, 232),
+                    CandBorderColor = Color.FromArgb(85, 255, 158, 27),
+                    LabelColor = Color.FromArgb(255, 224, 168, 88),
+                    YamlBlock =
+@"  preset_color_schemes/mecha_core:
+    name: ""机甲核心／Mecha Core""
+    author: ""Weasel-RimeIce""
+    back_color: 0xF2161312
+    border_color: 0xFF1B9EFF
+    shadow_color: 0x751070E0
+    text_color: 0xFF8CD6FF
+    hilited_text_color: 0xFFC8ECFF
+    hilited_back_color: 0x00000000
+    hilited_mark_color: 0xFF141211
+    hilited_candidate_text_color: 0xFF141211
+    hilited_candidate_label_color: 0xFF282018
+    hilited_candidate_back_color: 0xEB22AAFF
+    hilited_candidate_border_color: 0xFF70D0FF
+    hilited_candidate_shadow_color: 0x701B9EFF
+    candidate_text_color: 0xFFE8EEF2
+    candidate_back_color: 0x28242220
+    candidate_border_color: 0x451B9EFF
+    label_color: 0xFF58A8E0
+    comment_text_color: 0xFF7A8896
+    prevpage_color: 0xFF58A8E0
+    nextpage_color: 0xFF1B9EFF"
+                },
+                new SkinPreset
+                {
+                    Id = "redline_hud",
+                    Name = "5. ⟁ 星舰红警（科技风）",
+                    Desc = "战术炭黑底 + 激光猩红外框与雷达辉光 + ⟁ 战术三角准星 + 〔1〕 瞄准框编号。",
+                    MarkText = "⟁",
+                    LabelFormat = "〔%s〕",
+                    BackColor = Color.FromArgb(240, 19, 9, 12),
+                    BorderColor = Color.FromArgb(255, 255, 46, 76),
+                    GlowColor = Color.FromArgb(255, 224, 24, 56),
+                    PreeditColor = Color.FromArgb(255, 255, 196, 208),
+                    MarkColor = Color.FromArgb(255, 255, 240, 96),
+                    HiliteBackColor = Color.FromArgb(217, 200, 29, 58),
+                    HiliteBorderColor = Color.FromArgb(255, 255, 82, 104),
+                    HiliteTextColor = Color.White,
+                    HiliteLabelColor = Color.FromArgb(255, 255, 240, 128),
+                    CandTextColor = Color.FromArgb(255, 244, 232, 234),
+                    CandBorderColor = Color.FromArgb(85, 255, 46, 76),
+                    LabelColor = Color.FromArgb(255, 224, 112, 128),
+                    YamlBlock =
+@"  preset_color_schemes/redline_hud:
+    name: ""星舰红警／Redline HUD""
+    author: ""Weasel-RimeIce""
+    back_color: 0xF00C0913
+    border_color: 0xFF4C2EFF
+    shadow_color: 0x803818E0
+    text_color: 0xFFD0C4FF
+    hilited_text_color: 0xFFFFFFFF
+    hilited_back_color: 0x00000000
+    hilited_mark_color: 0xFF60F0FF
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_candidate_label_color: 0xFF80F0FF
+    hilited_candidate_back_color: 0xD93A1DC8
+    hilited_candidate_border_color: 0xFF6852FF
+    hilited_candidate_shadow_color: 0x754C2EFF
+    candidate_text_color: 0xFFEAE8F4
+    candidate_back_color: 0x261C1624
+    candidate_border_color: 0x454C2EFF
+    label_color: 0xFF8070E0
+    comment_text_color: 0xFF8A809C
+    prevpage_color: 0xFF8070E0
+    nextpage_color: 0xFF4C2EFF"
+                },
+                new SkinPreset
+                {
                     Id = "qinglv_liuli",
-                    Name = "1. 青绿琉璃（经典默认）",
-                    Desc = "黛青绿半透明琉璃底 + 青光描边 + 冰白文字，还原参考图经典质感。",
+                    Name = "6. 青绿琉璃（经典默认）",
+                    Desc = "保留原始黛青绿半透明琉璃底 + 青光描边 + 冰白文字，随时切回经典风格。",
+                    MarkText = "",
+                    LabelFormat = "%s.",
                     BackColor = Color.FromArgb(242, 32, 95, 112),
                     BorderColor = Color.FromArgb(255, 77, 150, 168),
+                    GlowColor = Color.FromArgb(255, 40, 110, 130),
                     PreeditColor = Color.FromArgb(255, 222, 242, 248),
+                    MarkColor = Color.White,
                     HiliteBackColor = Color.FromArgb(145, 41, 112, 130),
                     HiliteBorderColor = Color.FromArgb(165, 75, 150, 166),
                     HiliteTextColor = Color.White,
                     HiliteLabelColor = Color.FromArgb(255, 216, 238, 245),
                     CandTextColor = Color.FromArgb(255, 224, 236, 244),
+                    CandBorderColor = Color.FromArgb(0, 0, 0, 0),
                     LabelColor = Color.FromArgb(255, 184, 216, 230),
                     YamlBlock =
 @"  preset_color_schemes/qinglv_liuli:
@@ -2034,6 +2349,7 @@ namespace RimeIceUpdater
     text_color: 0xFFF8F2DE
     hilited_text_color: 0xFFFFFFFF
     hilited_back_color: 0x00000000
+    hilited_mark_color: 0xFFF5EED8
     hilited_candidate_text_color: 0xFFFFFFFF
     hilited_candidate_label_color: 0xFFF5EED8
     hilited_candidate_back_color: 0x8C827029
@@ -2044,181 +2360,6 @@ namespace RimeIceUpdater
     comment_text_color: 0xFFC8B88C
     prevpage_color: 0xFFD8C69A
     nextpage_color: 0xFFF5EED8"
-                },
-                new SkinPreset
-                {
-                    Id = "hanmei_yingxue",
-                    Name = "2. 寒梅映雪（国风宋瓷）",
-                    Desc = "寒烟深青底配瑞雪纯白文字，朱砂红梅高亮胶囊配暖玉金序号，呼应寒梅映雪意境。",
-                    BackColor = Color.FromArgb(242, 20, 65, 78),
-                    BorderColor = Color.FromArgb(255, 120, 182, 196),
-                    PreeditColor = Color.FromArgb(255, 252, 248, 239),
-                    HiliteBackColor = Color.FromArgb(204, 184, 69, 75),
-                    HiliteBorderColor = Color.FromArgb(204, 224, 118, 114),
-                    HiliteTextColor = Color.White,
-                    HiliteLabelColor = Color.FromArgb(255, 248, 224, 175),
-                    CandTextColor = Color.FromArgb(255, 249, 247, 244),
-                    LabelColor = Color.FromArgb(255, 232, 214, 184),
-                    YamlBlock =
-@"  preset_color_schemes/hanmei_yingxue:
-    name: ""寒梅映雪／Winter Plum""
-    author: ""Weasel-RimeIce""
-    back_color: 0xF24E4114
-    border_color: 0xFFC4B678
-    shadow_color: 0x70000000
-    text_color: 0xFFEFF8FC
-    hilited_text_color: 0xFFCCF0FA
-    hilited_back_color: 0x00000000
-    hilited_candidate_text_color: 0xFFFFFFFF
-    hilited_candidate_label_color: 0xFFAFE0F8
-    hilited_candidate_back_color: 0xCC4B45B8
-    hilited_candidate_border_color: 0xCC7276E0
-    candidate_text_color: 0xFFF4F7F9
-    candidate_back_color: 0x00000000
-    label_color: 0xFFB8D6E8
-    comment_text_color: 0xFFBDAE88
-    prevpage_color: 0xFFB8D6E8
-    nextpage_color: 0xFFCCF0FA"
-                },
-                new SkinPreset
-                {
-                    Id = "cyber_neon",
-                    Name = "3. 赛博霓虹（未来暗夜）",
-                    Desc = "深空曜石紫黑底 + 激光霓虹青外框 + 电光品红高亮胶囊，极客暗夜视觉冲击。",
-                    BackColor = Color.FromArgb(242, 14, 16, 31),
-                    BorderColor = Color.FromArgb(255, 0, 240, 255),
-                    PreeditColor = Color.FromArgb(255, 120, 232, 255),
-                    HiliteBackColor = Color.FromArgb(217, 255, 42, 133),
-                    HiliteBorderColor = Color.FromArgb(255, 255, 120, 255),
-                    HiliteTextColor = Color.White,
-                    HiliteLabelColor = Color.FromArgb(255, 128, 242, 255),
-                    CandTextColor = Color.FromArgb(255, 224, 230, 245),
-                    LabelColor = Color.FromArgb(255, 96, 184, 230),
-                    YamlBlock =
-@"  preset_color_schemes/cyber_neon:
-    name: ""赛博霓虹／Cyber Neon""
-    author: ""Weasel-RimeIce""
-    back_color: 0xF21F100E
-    border_color: 0xFFFFF000
-    shadow_color: 0x88300820
-    text_color: 0xFFFFE878
-    hilited_text_color: 0xFFFFF8B8
-    hilited_back_color: 0x00000000
-    hilited_candidate_text_color: 0xFFFFFFFF
-    hilited_candidate_label_color: 0xFFFFF280
-    hilited_candidate_back_color: 0xD9852AFF
-    hilited_candidate_border_color: 0xFFFF78FF
-    candidate_text_color: 0xFFF5E6E0
-    candidate_back_color: 0x00000000
-    label_color: 0xFFE6B860
-    comment_text_color: 0xFFC088A8
-    prevpage_color: 0xFFE6B860
-    nextpage_color: 0xFFFFF000"
-                },
-                new SkinPreset
-                {
-                    Id = "amber_obsidian",
-                    Name = "4. 琥珀流金（曜石黑金）",
-                    Desc = "曜石黑底 + 鎏金细边 + 暖琥珀高亮胶囊配深色锐字，与 Lucent Obsidian 桌面绝配。",
-                    BackColor = Color.FromArgb(245, 22, 20, 20),
-                    BorderColor = Color.FromArgb(255, 212, 175, 55),
-                    PreeditColor = Color.FromArgb(255, 242, 220, 156),
-                    HiliteBackColor = Color.FromArgb(235, 230, 184, 70),
-                    HiliteBorderColor = Color.FromArgb(255, 255, 216, 120),
-                    HiliteTextColor = Color.FromArgb(255, 24, 20, 18),
-                    HiliteLabelColor = Color.FromArgb(255, 48, 38, 32),
-                    CandTextColor = Color.FromArgb(255, 244, 240, 232),
-                    LabelColor = Color.FromArgb(255, 200, 168, 110),
-                    YamlBlock =
-@"  preset_color_schemes/amber_obsidian:
-    name: ""琥珀流金／Amber Obsidian""
-    author: ""Weasel-RimeIce""
-    back_color: 0xF5141416
-    border_color: 0xFF37AFD4
-    shadow_color: 0x80000000
-    text_color: 0xFF9CDCF2
-    hilited_text_color: 0xFFD4F2FF
-    hilited_back_color: 0x00000000
-    hilited_candidate_text_color: 0xFF121418
-    hilited_candidate_label_color: 0xFF202630
-    hilited_candidate_back_color: 0xEB46B8E6
-    hilited_candidate_border_color: 0xFF78D8FF
-    candidate_text_color: 0xFFE8F0F4
-    candidate_back_color: 0x00000000
-    label_color: 0xFF6EA8C8
-    comment_text_color: 0xFF708898
-    prevpage_color: 0xFF6EA8C8
-    nextpage_color: 0xFF9CDCF2"
-                },
-                new SkinPreset
-                {
-                    Id = "sakura_mist",
-                    Name = "5. 樱吹绯雪（日系柔雾浅色）",
-                    Desc = "樱霜柔白浅底 + 绯樱粉描边 + 胭脂樱粉高亮胶囊，专为浅色桌面和白天办公打造。",
-                    BackColor = Color.FromArgb(245, 253, 244, 247),
-                    BorderColor = Color.FromArgb(255, 242, 162, 186),
-                    PreeditColor = Color.FromArgb(255, 156, 72, 104),
-                    HiliteBackColor = Color.FromArgb(230, 217, 91, 130),
-                    HiliteBorderColor = Color.FromArgb(255, 232, 116, 152),
-                    HiliteTextColor = Color.White,
-                    HiliteLabelColor = Color.FromArgb(255, 255, 228, 240),
-                    CandTextColor = Color.FromArgb(255, 66, 56, 72),
-                    LabelColor = Color.FromArgb(255, 184, 126, 150),
-                    YamlBlock =
-@"  preset_color_schemes/sakura_mist:
-    name: ""樱吹绯雪／Sakura Mist""
-    author: ""Weasel-RimeIce""
-    back_color: 0xF5F7F4FD
-    border_color: 0xFFBAA2F2
-    shadow_color: 0x33402030
-    text_color: 0xFF68489C
-    hilited_text_color: 0xFF502880
-    hilited_back_color: 0x00000000
-    hilited_candidate_text_color: 0xFFFFFFFF
-    hilited_candidate_label_color: 0xFFF0E4FF
-    hilited_candidate_back_color: 0xE6825BD9
-    hilited_candidate_border_color: 0xFF9874E8
-    candidate_text_color: 0xFF483842
-    candidate_back_color: 0x00000000
-    label_color: 0xFF967EB8
-    comment_text_color: 0xFFA090A8
-    prevpage_color: 0xFF967EB8
-    nextpage_color: 0xFF825BD9"
-                },
-                new SkinPreset
-                {
-                    Id = "emerald_forest",
-                    Name = "6. 翡翠森屿（极光森系）",
-                    Desc = "深松针墨绿底 + 极光薄荷描边 + 翡翠玉石胶囊 + 晨雾薄荷文字，护眼舒缓。",
-                    BackColor = Color.FromArgb(242, 15, 41, 34),
-                    BorderColor = Color.FromArgb(255, 76, 224, 179),
-                    PreeditColor = Color.FromArgb(255, 184, 246, 216),
-                    HiliteBackColor = Color.FromArgb(217, 29, 107, 85),
-                    HiliteBorderColor = Color.FromArgb(204, 104, 224, 158),
-                    HiliteTextColor = Color.White,
-                    HiliteLabelColor = Color.FromArgb(255, 208, 250, 200),
-                    CandTextColor = Color.FromArgb(255, 226, 244, 230),
-                    LabelColor = Color.FromArgb(255, 130, 212, 166),
-                    YamlBlock =
-@"  preset_color_schemes/emerald_forest:
-    name: ""翡翠森屿／Emerald Forest""
-    author: ""Weasel-RimeIce""
-    back_color: 0xF222290F
-    border_color: 0xFFB3E04C
-    shadow_color: 0x66000000
-    text_color: 0xFFD8F6B8
-    hilited_text_color: 0xFFEFFFF4
-    hilited_back_color: 0x00000000
-    hilited_candidate_text_color: 0xFFFFFFFF
-    hilited_candidate_label_color: 0xFFC8FAD0
-    hilited_candidate_back_color: 0xD9556B1D
-    hilited_candidate_border_color: 0xCC9EE068
-    candidate_text_color: 0xFFE6F4E2
-    candidate_back_color: 0x00000000
-    label_color: 0xFFA6D482
-    comment_text_color: 0xFF8EA878
-    prevpage_color: 0xFFA6D482
-    nextpage_color: 0xFFB3E04C"
                 }
             };
         }

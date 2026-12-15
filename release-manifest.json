@@ -1,9 +1,9 @@
 {
-  "fusion_version": "1.0.0",
+  "fusion_version": "1.1.0",
   "weasel_version": "0.17.4",
-  "updater_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.0.0/RimeIceUpdater.exe",
-  "updater_sha256": "055437877858b4d40cbc65aa663e34f11e9c069b00d556759f79bd6625f29d7b",
-  "installer_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.0.0/Weasel-RimeIce-0.17.4-Setup.exe",
-  "installer_sha256": "c0678c592a69b970df01ef8c4c07452abf512034031c62a96d188f769bcf9bc8",
-  "changelog": "v1.0.0 正式版：内置专属透明图标、6 款原创皮肤工坊（实时预览一键切换）、三通道定时静默推送通知与 SHA 校验热更新。"
+  "updater_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.1.0/RimeIceUpdater.exe",
+  "updater_sha256": "dab1fe1765c253f3c3fbaca79f2721e5f9bff71a8e14170710aa41884287ef6f",
+  "installer_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.1.0/Weasel-RimeIce-0.17.4-Setup.exe",
+  "installer_sha256": "dfee248357f6c17420bc0f8aab8a0d1cd67c65f09e1c1c478d7b9f1055217eb9",
+  "changelog": "v1.1.0 科技风皮肤特效大更新：新增 5 款科技风带图案与霓虹发光皮肤（量子全息/赛博超频/矩阵终端/机甲核心/星舰红警），升级 HUD 实时外发光预览与推送通道稳定性。"
 }
