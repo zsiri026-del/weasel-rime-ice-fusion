@@ -76,7 +76,9 @@ Section "主程序与雾凇拼音" SecMain
   SetOutPath "$PLUGINSDIR"
   File "..\payload\custom\install_helpers.ps1"
 
-  DetailPrint "正在按路径停止当前会话中旧版小狼毫进程（如正在运行）..."
+  DetailPrint "正在按路径停止当前会话中旧版小狼毫及动态画境进程（如正在运行）..."
+  IfFileExists "$INSTDIR\RimeIceUpdater.exe" 0 +2
+    nsExec::ExecToLog '"$INSTDIR\RimeIceUpdater.exe" --fx-stop'
   nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\install_helpers.ps1" -Action StopScoped -TargetDir "$INSTDIR"'
   Pop $R0
   ${If} $R0 != 0
@@ -192,9 +194,11 @@ Section "主程序与雾凇拼音" SecMain
     StrCpy $InstallErrors "$InstallErrors$\r$\n- WeaselDeployer /deploy 返回非零或超时 (结果 $R0)"
   ${EndIf}
 
-  ; 9. 以普通桌面用户权限启动 WeaselServer，并执行端到端产物与服务存活验收
-  DetailPrint "正在以普通用户权限启动小狼毫算法服务并执行验收..."
+  ; 9. 以普通桌面用户权限启动 WeaselServer 与动态画境叠层服务，并执行端到端验收
+  DetailPrint "正在以普通用户权限启动小狼毫算法服务与动态画境炎龙引擎并执行验收..."
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "WeaselRimeIceSkinFx" '"$INSTDIR\RimeIceUpdater.exe" --fx-daemon'
   Exec 'explorer.exe "$INSTDIR\WeaselServer.exe"'
+  Exec '"$INSTDIR\RimeIceUpdater.exe" --fx-daemon'
   Sleep 1500
   nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\install_helpers.ps1" -Action VerifyDeployAndServer -TargetDir "$UserDataDir"'
   Pop $R0
@@ -236,7 +240,11 @@ SectionEnd
 
 Section "Uninstall"
   StrCpy $UninstErrors ""
-  DetailPrint "正在停止当前安装目录的小狼毫服务并注销 zh-CN TSF 输入法..."
+  DetailPrint "正在停止当前安装目录的小狼毫及动态画境服务并注销 zh-CN TSF 输入法..."
+  IfFileExists "$INSTDIR\RimeIceUpdater.exe" 0 +3
+    nsExec::ExecToLog '"$INSTDIR\RimeIceUpdater.exe" --fx-stop'
+    Pop $R0
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "WeaselRimeIceSkinFx"
   IfFileExists "$INSTDIR\install_helpers.ps1" 0 +5
     nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\install_helpers.ps1" -Action StopScoped -TargetDir "$INSTDIR"'
     Pop $R0

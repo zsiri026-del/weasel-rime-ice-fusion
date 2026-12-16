@@ -1,4 +1,4 @@
-# Weasel 小狼毫自定义外观配置（v1.1.0：5 款科技风带图案发光特效皮肤 + 经典青绿琉璃）
+# Weasel 小狼毫自定义外观配置（v1.2.0：机甲核心黑金炎龙 + 6 款动态艺术底板皮肤）
 # 注意：本文件受热更新器与覆盖安装保护，在线更新雾凇拼音时不会被覆盖。
 
 patch:
@@ -6,8 +6,8 @@ patch:
   show_notifications_time: 1200
   global_ascii: false
 
-  style/color_scheme: quantum_holo
-  style/color_scheme_dark: quantum_holo
+  style/color_scheme: mecha_core
+  style/color_scheme_dark: mecha_core
   style/font_face: "Microsoft YaHei"
   style/label_font_face: "Microsoft YaHei"
   style/comment_font_face: "Microsoft YaHei"
@@ -17,8 +17,8 @@ patch:
   style/horizontal: true
   style/inline_preedit: false
   style/preedit_type: composition
-  style/label_format: "[%s]"
-  style/mark_text: "◈"
+  style/label_format: "⟨%s⟩"
+  style/mark_text: "❖"
   style/display_tray_icon: true
   style/hover_type: semi_light
   style/paging_on_scroll: true
@@ -45,8 +45,8 @@ patch:
   preset_color_schemes/quantum_holo:
     name: "量子全息／Quantum Holo"
     author: "Weasel-RimeIce"
-    back_color: 0xEB1E1308
-    border_color: 0xFFFFF000
+    back_color: 0x721E1308
+    border_color: 0x00000000
     shadow_color: 0x88FFF000
     text_color: 0xFFFFF280
     hilited_text_color: 0xFFFFFFFF
@@ -69,8 +69,8 @@ patch:
   preset_color_schemes/cyber_overdrive:
     name: "赛博超频／Cyber Overdrive"
     author: "Weasel-RimeIce"
-    back_color: 0xEE1A0A0D
-    border_color: 0xFF852AFF
+    back_color: 0x721A0A0D
+    border_color: 0x00000000
     shadow_color: 0x80A020E0
     text_color: 0xFFFFEA60
     hilited_text_color: 0xFFFFF8B8
@@ -93,8 +93,8 @@ patch:
   preset_color_schemes/matrix_core:
     name: "矩阵终端／Matrix Core"
     author: "Weasel-RimeIce"
-    back_color: 0xF00B1105
-    border_color: 0xFF88FF00
+    back_color: 0x720B1105
+    border_color: 0x00000000
     shadow_color: 0x7855CC00
     text_color: 0xFFB2FF7C
     hilited_text_color: 0xFFE0FFD0
@@ -117,8 +117,8 @@ patch:
   preset_color_schemes/mecha_core:
     name: "机甲核心／Mecha Core"
     author: "Weasel-RimeIce"
-    back_color: 0xF2161312
-    border_color: 0xFF1B9EFF
+    back_color: 0x72161312
+    border_color: 0x00000000
     shadow_color: 0x751070E0
     text_color: 0xFF8CD6FF
     hilited_text_color: 0xFFC8ECFF
@@ -141,8 +141,8 @@ patch:
   preset_color_schemes/redline_hud:
     name: "星舰红警／Redline HUD"
     author: "Weasel-RimeIce"
-    back_color: 0xF00C0913
-    border_color: 0xFF4C2EFF
+    back_color: 0x720C0913
+    border_color: 0x00000000
     shadow_color: 0x803818E0
     text_color: 0xFFD0C4FF
     hilited_text_color: 0xFFFFFFFF
@@ -165,8 +165,8 @@ patch:
   preset_color_schemes/qinglv_liuli:
     name: "青绿琉璃／Jade Mist"
     author: "Weasel-RimeIce"
-    back_color: 0xF2705F20
-    border_color: 0xFFA8964D
+    back_color: 0x72705F20
+    border_color: 0x00000000
     shadow_color: 0x66000000
     text_color: 0xFFF8F2DE
     hilited_text_color: 0xFFFFFFFF

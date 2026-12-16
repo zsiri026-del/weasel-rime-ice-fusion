@@ -96,6 +96,25 @@ namespace RimeIceUpdater
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
+            if (args != null && args.Contains("--fx-stop"))
+            {
+                WeaselFxOverlayDaemon.SignalStop();
+                return;
+            }
+            if (args != null && args.Contains("--fx-daemon"))
+            {
+                var headless = new MainForm(args);
+                WeaselFxOverlayDaemon.Run(headless.GetUserDirFull());
+                return;
+            }
+            if (args != null && args.Contains("--export-previews"))
+            {
+                int idx = Array.IndexOf(args, "--export-previews");
+                string outDir = (idx >= 0 && idx + 1 < args.Length) ? args[idx + 1] : Path.Combine(Path.GetTempPath(), "weasel_skin_previews");
+                var headless = new MainForm(args);
+                headless.ExportAllSkinPreviews(outDir);
+                return;
+            }
             if (args != null && args.Contains("--notify-check"))
             {
                 bool forceTest = args.Contains("--test-notify");
@@ -110,7 +129,7 @@ namespace RimeIceUpdater
     public class MainForm : Form
     {
         private const string FALLBACK_WEASEL_VER = "0.17.4";
-        private const string LOCAL_FUSION_VER = "1.1.0";
+        private const string LOCAL_FUSION_VER = "1.2.0";
         private const string FUSION_REPO = "zsiri026-del/weasel-rime-ice-fusion";
         private static readonly string[] ProtectedExact = new[]
         {
@@ -121,7 +140,8 @@ namespace RimeIceUpdater
             "installation.yaml",
             "user.yaml",
             "rime-ice-manifest.json",
-            "updater-settings.json"
+            "updater-settings.json",
+            "skin-fx-config.json"
         };
 
         private static readonly string[] IgnoredRepoPrefixes = new[]
@@ -196,10 +216,20 @@ namespace RimeIceUpdater
         private NumericUpDown _numFontPt;
         private NumericUpDown _numCornerRadius;
         private CheckBox _chkHorizontal;
+        private CheckBox _chkDynamicBackdrop;
+        private CheckBox _chkTopDragon;
         private Button _btnApplySkin;
+        private SkinFxConfig _fxConfig = SkinFxConfig.CreateDefault();
+        private Timer _skinAnimTimer;
+        private readonly Stopwatch _skinAnimWatch = Stopwatch.StartNew();
         private readonly List<SkinPreset> _skins = BuildSkinPresets();
 
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer { MaxJsonLength = 64 * 1024 * 1024 };
+
+        public string GetUserDirFull()
+        {
+            return _userDirFull;
+        }
 
         public MainForm(string[] args)
         {
@@ -207,9 +237,10 @@ namespace RimeIceUpdater
             DetectLocalWeaselVersion();
             LoadLocalManifest();
             LoadUpdaterSettings();
-            if (args != null && args.Contains("--notify-check"))
+            LoadSkinFxConfig();
+            if (args != null && (args.Contains("--notify-check") || args.Contains("--fx-daemon") || args.Contains("--export-previews")))
             {
-                return; // 无窗口推送检测模式，不创建 WinForms 控件
+                return; // 无窗口模式，不创建 WinForms 控件
             }
             InitUI();
             foreach (var w in _startupWarnings) Log("警告：" + w);
@@ -219,6 +250,90 @@ namespace RimeIceUpdater
             if (args != null && args.Contains("--check"))
             {
                 this.Shown += async (s, e) => await RunCompareAsync();
+            }
+        }
+
+        private void LoadSkinFxConfig()
+        {
+            try
+            {
+                string p = Path.Combine(_userDirFull, "skin-fx-config.json");
+                if (File.Exists(p))
+                {
+                    var loaded = _json.Deserialize<SkinFxConfig>(File.ReadAllText(p, Encoding.UTF8));
+                    if (loaded != null) _fxConfig = loaded;
+                }
+            }
+            catch { }
+        }
+
+        private void SaveSkinFxConfig()
+        {
+            try
+            {
+                if (!Directory.Exists(_userDirFull)) Directory.CreateDirectory(_userDirFull);
+                string p = Path.Combine(_userDirFull, "skin-fx-config.json");
+                File.WriteAllText(p, _json.Serialize(_fxConfig), new UTF8Encoding(false));
+            }
+            catch (Exception ex)
+            {
+                Log("保存动态画境设置失败：" + ex.Message);
+            }
+        }
+
+        private void SyncSkinFxDaemonAndAutostart(bool enable)
+        {
+            try
+            {
+                string exePath = Application.ExecutablePath;
+                using (var runKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
+                {
+                    if (runKey != null)
+                    {
+                        if (enable)
+                            runKey.SetValue("WeaselRimeIceSkinFx", "\"" + exePath + "\" --fx-daemon");
+                        else
+                            runKey.DeleteValue("WeaselRimeIceSkinFx", false);
+                    }
+                }
+
+                if (enable)
+                {
+                    if (!WeaselFxOverlayDaemon.IsDaemonRunning())
+                    {
+                        Process.Start(new ProcessStartInfo(exePath, "--fx-daemon")
+                        {
+                            UseShellExecute = false,
+                            CreateNoWindow = true,
+                            WorkingDirectory = Path.GetDirectoryName(exePath)
+                        });
+                        Log("已启动动态画境与炎龙后台叠层服务（打字时自动跟随，闲置 0% 占用）。");
+                    }
+                }
+                else
+                {
+                    WeaselFxOverlayDaemon.SignalStop();
+                    Log("已停止动态画境后台叠层服务。");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("同步动态画境后台服务失败：" + ex.Message);
+            }
+        }
+
+        public void ExportAllSkinPreviews(string outDir)
+        {
+            Directory.CreateDirectory(outDir);
+            for (int i = 0; i < _skins.Count; i++)
+            {
+                var sk = _skins[i];
+                using (var bmp = new Bitmap(620, 290, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+                using (var g = Graphics.FromImage(bmp))
+                {
+                    RenderSkinPreviewGraphics(g, new Rectangle(0, 0, bmp.Width, bmp.Height), sk, 13f, 6, true, true, true, 1.35 + i * 0.7);
+                    bmp.Save(Path.Combine(outDir, string.Format("{0}_{1}.png", i + 1, sk.Id)), System.Drawing.Imaging.ImageFormat.Png);
+                }
             }
         }
 
@@ -1702,6 +1817,7 @@ namespace RimeIceUpdater
 
                 string script =
                     "@echo off\r\n" +
+                    "\"" + curExe + "\" --fx-stop >nul 2>&1\r\n" +
                     "ping 127.0.0.1 -n 2 >nul\r\n" +
                     "copy /Y \"" + tmpExe + "\" \"" + curExe + "\" >nul\r\n" +
                     "del /F /Q \"" + tmpExe + "\" >nul 2>&1\r\n" +
@@ -1788,17 +1904,17 @@ namespace RimeIceUpdater
             var rightBottom = new Panel
             {
                 Dock = DockStyle.Bottom,
-                Height = 96,
+                Height = 128,
                 BackColor = Color.White,
-                Padding = new Padding(12, 10, 12, 10)
+                Padding = new Padding(12, 8, 12, 8)
             };
 
-            var lblFont = new Label { Text = "字号：", AutoSize = true, Location = new Point(12, 16) };
-            _numFontPt = new NumericUpDown { Location = new Point(62, 12), Width = 64, Minimum = 10, Maximum = 20, Value = 13 };
+            var lblFont = new Label { Text = "字号：", AutoSize = true, Location = new Point(12, 14) };
+            _numFontPt = new NumericUpDown { Location = new Point(62, 10), Width = 64, Minimum = 10, Maximum = 20, Value = 13 };
             _numFontPt.ValueChanged += (s, e) => _pnlSkinPreview.Invalidate();
 
-            var lblRadius = new Label { Text = "圆角：", AutoSize = true, Location = new Point(144, 16) };
-            _numCornerRadius = new NumericUpDown { Location = new Point(194, 12), Width = 64, Minimum = 0, Maximum = 14, Value = 6 };
+            var lblRadius = new Label { Text = "圆角：", AutoSize = true, Location = new Point(144, 14) };
+            _numCornerRadius = new NumericUpDown { Location = new Point(194, 10), Width = 64, Minimum = 0, Maximum = 14, Value = 6 };
             _numCornerRadius.ValueChanged += (s, e) => _pnlSkinPreview.Invalidate();
 
             _chkHorizontal = new CheckBox
@@ -1806,25 +1922,48 @@ namespace RimeIceUpdater
                 Text = "横向候选框布局",
                 Checked = true,
                 AutoSize = true,
-                Location = new Point(280, 15)
+                Location = new Point(280, 13)
             };
             _chkHorizontal.CheckedChanged += (s, e) => _pnlSkinPreview.Invalidate();
 
-            _btnApplySkin = MakeButton("应用当前皮肤并热部署生效", new Point(12, 50), new Size(220, 34), Color.FromArgb(32, 95, 112), Color.White);
+            _chkDynamicBackdrop = new CheckBox
+            {
+                Text = "启用 6 款皮肤动态艺术底板（实时动效跟随候选框）",
+                Checked = _fxConfig.fx_enabled,
+                AutoSize = true,
+                Location = new Point(12, 42),
+                ForeColor = Color.FromArgb(24, 72, 86),
+                Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold)
+            };
+            _chkDynamicBackdrop.CheckedChanged += (s, e) => _pnlSkinPreview.Invalidate();
+
+            _chkTopDragon = new CheckBox
+            {
+                Text = "机甲核心顶部黑金炎龙特效",
+                Checked = _fxConfig.dragon_enabled,
+                AutoSize = true,
+                Location = new Point(368, 42),
+                ForeColor = Color.FromArgb(180, 96, 12),
+                Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold)
+            };
+            _chkTopDragon.CheckedChanged += (s, e) => _pnlSkinPreview.Invalidate();
+
+            _btnApplySkin = MakeButton("应用当前皮肤并热部署生效", new Point(12, 76), new Size(220, 34), Color.FromArgb(32, 95, 112), Color.White);
             _btnApplySkin.Click += async (s, e) => await ApplySelectedSkinAsync();
 
             var lblNote = new Label
             {
-                Text = "同时覆盖浅色与深色模式，自动备份原 weasel.custom.yaml",
+                Text = "自动配置半透玻璃底色 + 启动轻量动态叠层服务（闲置 0% 占用）",
                 AutoSize = true,
-                Location = new Point(246, 58),
+                Location = new Point(246, 84),
                 ForeColor = Color.FromArgb(100, 118, 126),
                 Font = new Font("Microsoft YaHei UI", 8.5F)
             };
 
             rightBottom.Controls.AddRange(new Control[]
             {
-                lblFont, _numFontPt, lblRadius, _numCornerRadius, _chkHorizontal, _btnApplySkin, lblNote
+                lblFont, _numFontPt, lblRadius, _numCornerRadius, _chkHorizontal,
+                _chkDynamicBackdrop, _chkTopDragon, _btnApplySkin, lblNote
             });
 
             split.Panel2.Controls.Add(_pnlSkinPreview);
@@ -1832,6 +1971,22 @@ namespace RimeIceUpdater
             split.Panel2.Controls.Add(rightBottom);
 
             tabSkin.Controls.Add(split);
+
+            _skinAnimTimer = new Timer { Interval = 33 };
+            _skinAnimTimer.Tick += (s, e) =>
+            {
+                if (_pnlSkinPreview != null && _pnlSkinPreview.Visible && this.WindowState != FormWindowState.Minimized)
+                    _pnlSkinPreview.Invalidate();
+            };
+            _skinAnimTimer.Start();
+            this.FormClosed += (s, e) =>
+            {
+                if (_skinAnimTimer != null)
+                {
+                    _skinAnimTimer.Stop();
+                    _skinAnimTimer.Dispose();
+                }
+            };
 
             _lbSkins.SelectedIndexChanged += (s, e) =>
             {
@@ -1872,32 +2027,43 @@ namespace RimeIceUpdater
             int idx = _lbSkins.SelectedIndex;
             if (idx < 0 || idx >= _skins.Count) return;
             var sk = _skins[idx];
-            var g = e.Graphics;
+            RenderSkinPreviewGraphics(
+                e.Graphics,
+                _pnlSkinPreview.ClientRectangle,
+                sk,
+                (float)_numFontPt.Value,
+                (int)_numCornerRadius.Value,
+                _chkHorizontal.Checked,
+                _chkDynamicBackdrop != null && _chkDynamicBackdrop.Checked,
+                _chkTopDragon != null && _chkTopDragon.Checked,
+                _skinAnimWatch.Elapsed.TotalSeconds);
+        }
+
+        private void RenderSkinPreviewGraphics(Graphics g, Rectangle canvasRect, SkinPreset sk, float pt, int radius, bool horiz, bool enableBackdrop, bool enableDragon, double animTime)
+        {
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
             // 背景网格/氛围底板，浅色皮肤用浅灰底板，深色皮肤用暗色底板
             bool isLight = (sk.BackColor.R + sk.BackColor.G + sk.BackColor.B) > 480;
             using (var bgBrush = new LinearGradientBrush(
-                _pnlSkinPreview.ClientRectangle,
-                isLight ? Color.FromArgb(228, 234, 240) : Color.FromArgb(18, 24, 32),
-                isLight ? Color.FromArgb(208, 218, 228) : Color.FromArgb(30, 42, 54),
+                canvasRect,
+                isLight ? Color.FromArgb(228, 234, 240) : Color.FromArgb(14, 18, 26),
+                isLight ? Color.FromArgb(208, 218, 228) : Color.FromArgb(24, 34, 46),
                 45F))
             {
-                g.FillRectangle(bgBrush, _pnlSkinPreview.ClientRectangle);
+                g.FillRectangle(bgBrush, canvasRect);
             }
 
-            float pt = (float)_numFontPt.Value;
-            int radius = (int)_numCornerRadius.Value;
-            bool horiz = _chkHorizontal.Checked;
-            string[] cands = new[] { "量子", "矩阵", "机甲", "星舰", "赛博" };
+            string[] cands = new[] { "是", "输", "搜", "树", "龙" };
+            bool hasDragon = enableDragon && string.Equals(sk.Id, "mecha_core", StringComparison.OrdinalIgnoreCase);
 
             using (var font = new Font("Microsoft YaHei", pt, GraphicsUnit.Point))
             {
-                int boxW = horiz ? 495 : 210;
+                int boxW = horiz ? 518 : 210;
                 int boxH = horiz ? (int)(pt * 4.9f + 30) : (int)(pt * 10.8f + 48);
-                int x = Math.Max(16, (_pnlSkinPreview.Width - boxW) / 2);
-                int y = Math.Max(16, (_pnlSkinPreview.Height - boxH) / 2);
+                int x = Math.Max(16, (canvasRect.Width - boxW) / 2);
+                int y = Math.Max(16, (canvasRect.Height - boxH) / 2 + (hasDragon ? 46 : 0));
                 var boxRect = new Rectangle(x, y, boxW, boxH);
 
                 // 多层霓虹外发光光晕特效
@@ -1911,14 +2077,19 @@ namespace RimeIceUpdater
                     }
                 }
 
-                // 主体背景与高亮外框
+                // 动态艺术底板层（AI 定制原画 + 实时程序化动态光效）
+                if (enableBackdrop)
+                {
+                    SkinFxRenderer.DrawDynamicBackdrop(g, boxRect, Math.Max(1, radius), sk.Id, animTime, 240);
+                }
+
+                // 主体玻璃色叠加与流光动态渐变外框
                 using (var path = CreateRoundedRect(boxRect, Math.Max(1, radius)))
-                using (var backBrush = new SolidBrush(sk.BackColor))
-                using (var borderPen = new Pen(sk.BorderColor, 2f))
+                using (var backBrush = new SolidBrush(enableBackdrop ? Color.FromArgb(88, sk.BackColor) : sk.BackColor))
                 {
                     g.FillPath(backBrush, path);
-                    g.DrawPath(borderPen, path);
                 }
+                SkinFxRenderer.DrawGradientBorder(g, boxRect, Math.Max(1, radius), sk.Id, animTime, 2.2f);
 
                 // 科技风 HUD 四角能量折线装饰（预览增强）
                 if (!string.IsNullOrEmpty(sk.MarkText))
@@ -1937,7 +2108,7 @@ namespace RimeIceUpdater
                 int padX = 16, padY = 12;
                 using (var preBrush = new SolidBrush(sk.PreeditColor))
                 {
-                    g.DrawString("ke'ji|", font, preBrush, x + padX, y + padY);
+                    g.DrawString("shi'jie|", font, preBrush, x + padX, y + padY);
                 }
 
                 // 候选行
@@ -2002,6 +2173,13 @@ namespace RimeIceUpdater
                         curX += itemW + 10;
                     else
                         curY += lineH + 8;
+                }
+
+                // 机甲核心顶部黑金炎龙叠层（精准盘踞于候选框顶边）
+                if (hasDragon)
+                {
+                    var dragonRect = SkinFxRenderer.ComputeDragonBounds(boxRect);
+                    SkinFxRenderer.DrawTopDragon(g, dragonRect, animTime);
                 }
             }
         }
@@ -2076,9 +2254,29 @@ namespace RimeIceUpdater
                 sb.AppendLine("  style/layout/shadow_offset_y: " + (string.IsNullOrEmpty(sk.MarkText) ? 3 : 0));
                 sb.AppendLine();
 
+                bool useFx = _chkDynamicBackdrop != null && _chkDynamicBackdrop.Checked;
+                _fxConfig.fx_enabled = useFx;
+                _fxConfig.dragon_enabled = _chkTopDragon != null && _chkTopDragon.Checked;
+                SaveSkinFxConfig();
+
                 foreach (var item in _skins)
                 {
-                    sb.AppendLine(item.YamlBlock);
+                    string block = item.YamlBlock;
+                    if (useFx)
+                    {
+                        // 启用动态艺术底板时：
+                        // 1. 将 Weasel 原生 back_color 设为半透玻璃态 (0x72)，让底层动态画境高清透出且文字清晰
+                        // 2. 将 Weasel 原生 border_color 设为全透明 (0x00000000)，让流光渐变边框完整呈现
+                        block = System.Text.RegularExpressions.Regex.Replace(
+                            block,
+                            @"(back_color:\s*0x)[0-9A-Fa-f]{2}([0-9A-Fa-f]{6})",
+                            "${1}72${2}");
+                        block = System.Text.RegularExpressions.Regex.Replace(
+                            block,
+                            @"(\n\s*border_color:\s*)0x[0-9A-Fa-f]{8}",
+                            "${1}0x00000000");
+                    }
+                    sb.AppendLine(block);
                     sb.AppendLine();
                 }
 
@@ -2087,6 +2285,7 @@ namespace RimeIceUpdater
                 File.Copy(tmp, yamlPath, true);
                 File.Delete(tmp);
 
+                SyncSkinFxDaemonAndAutostart(useFx || _fxConfig.dragon_enabled);
                 Log("已切换皮肤为「" + sk.Name + "」，正在热部署生效...");
                 await RunDeployAsync(true);
             }
@@ -2108,8 +2307,8 @@ namespace RimeIceUpdater
                 new SkinPreset
                 {
                     Id = "quantum_holo",
-                    Name = "1. ◈ 量子全息（科技风）",
-                    Desc = "深海星舰半透明玻璃底 + 激光青外发光 + ◈ 菱形核心徽标 + [1] HUD 序号 + 候选微光分格框。",
+                    Name = "1. ◈ 量子全息（星际虫洞动效）",
+                    Desc = "深海量子虫洞艺术底板 + 旋转全息光环、扫描光束与星尘粒子 + ◈ 菱形核心徽标 + [1] HUD 序号。",
                     MarkText = "◈",
                     LabelFormat = "[%s]",
                     BackColor = Color.FromArgb(235, 8, 19, 30),
@@ -2151,8 +2350,8 @@ namespace RimeIceUpdater
                 new SkinPreset
                 {
                     Id = "cyber_overdrive",
-                    Name = "2. ⚡ 赛博超频（科技风）",
-                    Desc = "暗夜紫黑底 + 电光品红霓虹外框与紫红光晕 + ⚡ 高压闪电标 + 01· 赛博终端编号。",
+                    Name = "2. ⚡ 赛博超频（霓虹雨夜动效）",
+                    Desc = "赛博雨夜都市天际线底板 + 动态斜向霓虹雨丝与电光脉动 + ⚡ 高压闪电标 + 01· 赛博终端编号。",
                     MarkText = "⚡",
                     LabelFormat = "0%s·",
                     BackColor = Color.FromArgb(238, 13, 10, 26),
@@ -2194,8 +2393,8 @@ namespace RimeIceUpdater
                 new SkinPreset
                 {
                     Id = "matrix_core",
-                    Name = "3. ▸ 矩阵终端（科技风）",
-                    Desc = "深空黑客绿黑底 + 矩阵荧光绿外框与脉冲辉光 + ▸ 命令行光标 + 1⟩ 终端尖括号编号。",
+                    Name = "3. ▸ 矩阵终端（数字代码雨动效）",
+                    Desc = "翡翠数字神殿电路底板 + 实时瀑布代码雨与电路扫描脉动 + ▸ 命令行光标 + 1⟩ 终端编号。",
                     MarkText = "▸",
                     LabelFormat = "%s⟩",
                     BackColor = Color.FromArgb(240, 5, 17, 11),
@@ -2237,8 +2436,8 @@ namespace RimeIceUpdater
                 new SkinPreset
                 {
                     Id = "mecha_core",
-                    Name = "4. ❖ 机甲核心（科技风）",
-                    Desc = "钛合金曜石黑底 + 炽热熔金橙框与反应堆光晕 + ❖ 机甲菱标 + ⟨1⟩ 装甲棱角号（百搭 Lucent Obsidian）。",
+                    Name = "4. ❖ 机甲核心 · 黑金炎龙（龙魂动效）",
+                    Desc = "顶部盘踞黑金熔岩机械神龙（呼吸浮动 + 炽焰火星）+ 钛合金熔炉裂纹底板 + ❖ 机甲菱标 + ⟨1⟩ 装甲框。",
                     MarkText = "❖",
                     LabelFormat = "⟨%s⟩",
                     BackColor = Color.FromArgb(242, 18, 19, 22),
@@ -2280,8 +2479,8 @@ namespace RimeIceUpdater
                 new SkinPreset
                 {
                     Id = "redline_hud",
-                    Name = "5. ⟁ 星舰红警（科技风）",
-                    Desc = "战术炭黑底 + 激光猩红外框与雷达辉光 + ⟁ 战术三角准星 + 〔1〕 瞄准框编号。",
+                    Name = "5. ⟁ 星舰红警（曲速雷达动效）",
+                    Desc = "星舰舰桥猩红超新星底板 + 曲速星轨流光与战术雷达扫描 + ⟁ 战术三角准星 + 〔1〕 瞄准框。",
                     MarkText = "⟁",
                     LabelFormat = "〔%s〕",
                     BackColor = Color.FromArgb(240, 19, 9, 12),
@@ -2323,8 +2522,8 @@ namespace RimeIceUpdater
                 new SkinPreset
                 {
                     Id = "qinglv_liuli",
-                    Name = "6. 青绿琉璃（经典默认）",
-                    Desc = "保留原始黛青绿半透明琉璃底 + 青光描边 + 冰白文字，随时切回经典风格。",
+                    Name = "6. 青绿琉璃（千里江山动效）",
+                    Desc = "千里江山青绿山水云海艺术底板 + 流动云雾轻拂与萤火飘舞 + 经典琉璃温润观感。",
                     MarkText = "",
                     LabelFormat = "%s.",
                     BackColor = Color.FromArgb(242, 32, 95, 112),

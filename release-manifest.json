@@ -1,9 +1,9 @@
 {
-  "fusion_version": "1.1.0",
+  "fusion_version": "1.2.0",
   "weasel_version": "0.17.4",
-  "updater_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.1.0/RimeIceUpdater.exe",
-  "updater_sha256": "dab1fe1765c253f3c3fbaca79f2721e5f9bff71a8e14170710aa41884287ef6f",
-  "installer_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.1.0/Weasel-RimeIce-0.17.4-Setup.exe",
-  "installer_sha256": "dfee248357f6c17420bc0f8aab8a0d1cd67c65f09e1c1c478d7b9f1055217eb9",
-  "changelog": "v1.1.0 科技风皮肤特效大更新：新增 5 款科技风带图案与霓虹发光皮肤（量子全息/赛博超频/矩阵终端/机甲核心/星舰红警），升级 HUD 实时外发光预览与推送通道稳定性。"
+  "updater_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.2.0/RimeIceUpdater.exe",
+  "updater_sha256": "3eff15c39eaf818c88c7014a5380e89cc90bf8e1c44053914ea4de738d0d39fc",
+  "installer_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.2.0/Weasel-RimeIce-0.17.4-Setup.exe",
+  "installer_sha256": "8a103e0f416873519c45f54ead930d95c665535f3b5756e2a9028c49ec07d823",
+  "changelog": "v1.2.0 黑金炎龙 × 全皮肤动态画境与流光渐变边框大更新：为「机甲核心」顶部新增盘踞黑金熔岩机械神龙；全部 6 款皮肤升级专属动态艺术底板 + 30fps 多色流光渐变边框，并内置零依赖 Win32 双层透明叠层守护引擎。"
 }
