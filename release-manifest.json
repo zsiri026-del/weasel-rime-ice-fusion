@@ -1,9 +1,9 @@
 {
-  "fusion_version": "1.2.2",
+  "fusion_version": "1.2.3",
   "weasel_version": "0.17.4",
-  "updater_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.2.2/RimeIceUpdater.exe",
-  "updater_sha256": "250eb42036923d53be7583d4d6d2283d525c43e14f00b936bb7fb5f1a42d1269",
-  "installer_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.2.2/Weasel-RimeIce-0.17.4-Setup.exe",
-  "installer_sha256": "c8638c8c0609ea834e04cd687a4260dcb4056c4322c2c1cb068fdf75728fa6d6",
-  "changelog": "v1.2.2 稳态底板与彻底无框优化：取消背景原画晃动缩放（保持原画稳如磐石，仅保留细腻流光/粒子/云雾/炎龙动效）；清零小狼毫候选项与编码阴影底块并关闭悬停方框，实现真正 100% 无框纯净悬浮文字。"
+  "updater_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.2.3/RimeIceUpdater.exe",
+  "updater_sha256": "6bfedb69c2d8206e1ea4b74923dd7a60cacce03f8c1b7d0aa3ec31c1a8c6ace7",
+  "installer_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.2.3/Weasel-RimeIce-0.17.4-Setup.exe",
+  "installer_sha256": "73cb51fe7d40a39f2823eb9d1e0703e4ddb74aa6a2ff982cf13d74cd5ecb8b13",
+  "changelog": "v1.2.3 Codex 深度审查 4 项修复：修复动态底板正则误将编码区与候选项透明底色改为半透明黑框的 P1 缺陷；强化自升级与守护进程无缝交接；新增 build\\weasel.yaml 刷新与目标皮肤真实验收；动态模式原生 border_width 归零消除内框边差。"
 }

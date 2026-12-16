@@ -140,7 +140,7 @@ namespace RimeIceUpdater
     public class MainForm : Form
     {
         private const string FALLBACK_WEASEL_VER = "0.17.4";
-        private const string LOCAL_FUSION_VER = "1.2.2";
+        private const string LOCAL_FUSION_VER = "1.2.3";
         private const string FUSION_REPO = "zsiri026-del/weasel-rime-ice-fusion";
         private static readonly string[] ProtectedExact = new[]
         {
@@ -308,22 +308,25 @@ namespace RimeIceUpdater
                     }
                 }
 
+                // 总是先优雅停止旧版守护进程，等待释放互斥体后再拉起当前版本，杜绝旧版残留
+                WeaselFxOverlayDaemon.SignalStop();
+                for (int i = 0; i < 20 && WeaselFxOverlayDaemon.IsDaemonRunning(); i++)
+                {
+                    System.Threading.Thread.Sleep(50);
+                }
+
                 if (enable)
                 {
-                    if (!WeaselFxOverlayDaemon.IsDaemonRunning())
+                    Process.Start(new ProcessStartInfo(exePath, "--fx-daemon")
                     {
-                        Process.Start(new ProcessStartInfo(exePath, "--fx-daemon")
-                        {
-                            UseShellExecute = false,
-                            CreateNoWindow = true,
-                            WorkingDirectory = Path.GetDirectoryName(exePath)
-                        });
-                        Log("已启动动态画境与炎龙后台叠层服务（打字时自动跟随，闲置 0% 占用）。");
-                    }
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        WorkingDirectory = Path.GetDirectoryName(exePath)
+                    });
+                    Log("已重启最新版动态画境与炎龙后台叠层服务（打字时自动跟随，闲置 0% 占用）。");
                 }
                 else
                 {
-                    WeaselFxOverlayDaemon.SignalStop();
                     Log("已停止动态画境后台叠层服务。");
                 }
             }
@@ -1491,7 +1494,7 @@ namespace RimeIceUpdater
             return dst;
         }
 
-        private async Task<Tuple<bool, string>> RunDeployAsync(bool showPopup)
+        private async Task<Tuple<bool, string>> RunDeployAsync(bool showPopup, string expectedSkinId = null)
         {
             string deployer = Path.Combine(_weaselDir, "WeaselDeployer.exe");
             if (!File.Exists(deployer))
@@ -1505,6 +1508,7 @@ namespace RimeIceUpdater
             try
             {
                 Log("正在调用 WeaselDeployer.exe /deploy 并等待编译完成...");
+                DateTime deployStartUtc = DateTime.UtcNow.AddSeconds(-2);
                 var res = await Task.Run(() =>
                 {
                     var psi = new ProcessStartInfo(deployer, "/deploy")
@@ -1522,7 +1526,15 @@ namespace RimeIceUpdater
                         string buildWeasel = Path.Combine(_userDirFull, "build", "weasel.yaml");
                         if (!File.Exists(buildDefault) || !File.Exists(buildWeasel))
                             return Tuple.Create(false, "部署进程已退出，但未检测到 build\\default.yaml 或 build\\weasel.yaml 产物");
-                        return Tuple.Create(true, "部署退出码 0 且 build 产物已验证");
+                        if (File.GetLastWriteTimeUtc(buildWeasel) < deployStartUtc)
+                            return Tuple.Create(false, "WeaselDeployer 已退出，但 build\\weasel.yaml 未刷新（可能被占用或配置语法异常）");
+                        if (!string.IsNullOrEmpty(expectedSkinId))
+                        {
+                            string compiled = File.ReadAllText(buildWeasel, Encoding.UTF8);
+                            if (compiled.IndexOf("color_scheme: " + expectedSkinId, StringComparison.OrdinalIgnoreCase) < 0)
+                                return Tuple.Create(false, "build\\weasel.yaml 中未检测到目标皮肤 " + expectedSkinId + "，请检查是否有其他 custom 文件冲突");
+                        }
+                        return Tuple.Create(true, "部署退出码 0 且 build\\weasel.yaml 已刷新验收");
                     }
                 });
 
@@ -1829,10 +1841,19 @@ namespace RimeIceUpdater
                 string script =
                     "@echo off\r\n" +
                     "\"" + curExe + "\" --fx-stop >nul 2>&1\r\n" +
-                    "ping 127.0.0.1 -n 2 >nul\r\n" +
-                    "copy /Y \"" + tmpExe + "\" \"" + curExe + "\" >nul\r\n" +
-                    "del /F /Q \"" + tmpExe + "\" >nul 2>&1\r\n" +
-                    "start \"\" \"" + curExe + "\"\r\n" +
+                    "set OK=0\r\n" +
+                    "for /L %%i in (1,1,12) do (\r\n" +
+                    "  ping 127.0.0.1 -n 2 >nul\r\n" +
+                    "  copy /Y \"" + tmpExe + "\" \"" + curExe + "\" >nul 2>&1 && (set OK=1 & goto :copied)\r\n" +
+                    ")\r\n" +
+                    ":copied\r\n" +
+                    "if \"%OK%\"==\"1\" (\r\n" +
+                    "  del /F /Q \"" + tmpExe + "\" >nul 2>&1\r\n" +
+                    "  start \"\" \"" + curExe + "\" --fx-daemon\r\n" +
+                    "  start \"\" \"" + curExe + "\"\r\n" +
+                    ") else (\r\n" +
+                    "  start \"\" \"" + curExe + "\"\r\n" +
+                    ")\r\n" +
                     "del /F /Q \"%~f0\" >nul 2>&1\r\n";
                 File.WriteAllText(swapCmd, script, Encoding.Default);
 
@@ -2217,7 +2238,7 @@ namespace RimeIceUpdater
                 sb.AppendLine("  style/layout/max_width: 0");
                 sb.AppendLine("  style/layout/min_height: 0");
                 sb.AppendLine("  style/layout/max_height: 0");
-                sb.AppendLine("  style/layout/border_width: 2");
+                sb.AppendLine("  style/layout/border_width: " + (useFx ? 0 : 2));
                 sb.AppendLine("  style/layout/margin_x: 14");
                 sb.AppendLine("  style/layout/margin_y: 10");
                 sb.AppendLine("  style/layout/spacing: 10");
@@ -2236,20 +2257,20 @@ namespace RimeIceUpdater
                     string block = item.YamlBlock;
                     if (useFx)
                     {
-                        // 启用动态艺术底板时：
-                        // 1. 将 Weasel 原生 back_color 设为轻透玻璃态 (0x38)，让底层稳态画境清晰透出
-                        // 2. 将原生 border_color / shadow_color 设为全透明，彻底消除文字与候选项背后的暗色方框
+                        // 启用动态艺术底板时（严格锚定行首，绝不误改 hilited_back_color / candidate_back_color / hilited_candidate_back_color）：
+                        // 1. 仅将整窗 back_color 设为轻透玻璃态 (0x38)
+                        // 2. 仅将整窗 border_color / shadow_color 设为全透明
                         block = System.Text.RegularExpressions.Regex.Replace(
                             block,
-                            @"(back_color:\s*0x)[0-9A-Fa-f]{2}([0-9A-Fa-f]{6})",
+                            @"(?m)^(\s*back_color:\s*0x)[0-9A-Fa-f]{2}([0-9A-Fa-f]{6})",
                             "${1}38${2}");
                         block = System.Text.RegularExpressions.Regex.Replace(
                             block,
-                            @"(\n\s*border_color:\s*)0x[0-9A-Fa-f]{8}",
+                            @"(?m)^(\s*border_color:\s*)0x[0-9A-Fa-f]{8}",
                             "${1}0x00000000");
                         block = System.Text.RegularExpressions.Regex.Replace(
                             block,
-                            @"(\n\s*shadow_color:\s*)0x[0-9A-Fa-f]{8}",
+                            @"(?m)^(\s*shadow_color:\s*)0x[0-9A-Fa-f]{8}",
                             "${1}0x00000000");
                     }
                     sb.AppendLine(block);
@@ -2265,7 +2286,7 @@ namespace RimeIceUpdater
 
                 SyncSkinFxDaemonAndAutostart(useFx || _fxConfig.dragon_enabled);
                 Log("已切换皮肤为「" + sk.Name + "」，正在热部署生效...");
-                await RunDeployAsync(true);
+                await RunDeployAsync(true, sk.Id);
             }
             catch (Exception ex)
             {

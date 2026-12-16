@@ -715,7 +715,12 @@ namespace RimeIceUpdater
                     AlphaFormat = AC_SRC_ALPHA
                 };
 
-                UpdateLayeredWindow(Handle, screenDc, ref dstPt, ref size, memDc, ref srcPt, 0, ref blend, ULW_ALPHA);
+                bool ok = UpdateLayeredWindow(Handle, screenDc, ref dstPt, ref size, memDc, ref srcPt, 0, ref blend, ULW_ALPHA);
+                if (!ok)
+                {
+                    HideOverlay();
+                    return;
+                }
 
                 if (!_visible)
                 {
@@ -941,7 +946,9 @@ namespace RimeIceUpdater
                         }
                         catch
                         {
-                            // Never crash daemon on transient Win32/GDI+ race conditions
+                            // Clear stale overlay frames on transient Win32/GDI+ errors
+                            backWnd.HideOverlay();
+                            dragonWnd.HideOverlay();
                             if (stopEvent.WaitOne(100)) break;
                         }
                     }
