@@ -1,9 +1,9 @@
 {
-  "fusion_version": "1.2.0",
+  "fusion_version": "1.2.1",
   "weasel_version": "0.17.4",
-  "updater_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.2.0/RimeIceUpdater.exe",
-  "updater_sha256": "3eff15c39eaf818c88c7014a5380e89cc90bf8e1c44053914ea4de738d0d39fc",
-  "installer_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.2.0/Weasel-RimeIce-0.17.4-Setup.exe",
-  "installer_sha256": "8a103e0f416873519c45f54ead930d95c665535f3b5756e2a9028c49ec07d823",
-  "changelog": "v1.2.0 黑金炎龙 × 全皮肤动态画境与流光渐变边框大更新：为「机甲核心」顶部新增盘踞黑金熔岩机械神龙；全部 6 款皮肤升级专属动态艺术底板 + 30fps 多色流光渐变边框，并内置零依赖 Win32 双层透明叠层守护引擎。"
+  "updater_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.2.1/RimeIceUpdater.exe",
+  "updater_sha256": "f5726dddf64b1b1dffa78af4a07bcb80880ee309b9b11ce300dc32698403476e",
+  "installer_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.2.1/Weasel-RimeIce-0.17.4-Setup.exe",
+  "installer_sha256": "0fe88450737590d3d0aaff4f541f4671e23964c20bf43882f0942961c6fe79cb",
+  "changelog": "v1.2.1 修复 TSF 注入进程候选框跟踪（动态底板、渐变边框与黑金炎龙在浏览器/微信/桌面应用实打全面生效）+ 去掉全部厚重选字方块，升级为无框纯净悬浮文字排版。"
 }

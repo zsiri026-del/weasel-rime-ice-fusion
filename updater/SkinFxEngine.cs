@@ -770,6 +770,13 @@ namespace RimeIceUpdater
 
         private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
+        private const int GWL_STYLE = -16;
+        private const int GWL_EXSTYLE = -20;
+        private const uint WS_POPUP_U = 0x80000000;
+        private const int WS_EX_TOOLWINDOW_I = 0x00000080;
+        private const int WS_EX_NOACTIVATE_I = 0x08000000;
+        private const int WS_EX_TOPMOST_I = 0x00000008;
+
         [DllImport("user32.dll")]
         private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
         [DllImport("user32.dll")]
@@ -780,6 +787,8 @@ namespace RimeIceUpdater
         private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
         [DllImport("user32.dll")]
         private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
 
         public static void SignalStop()
         {
@@ -833,106 +842,113 @@ namespace RimeIceUpdater
 
                     while (!stopEvent.WaitOne(0))
                     {
-                        var now = DateTime.UtcNow;
-
-                        // Refresh config & active skin every 1.0s
-                        if ((now - lastCfgCheck).TotalSeconds >= 1.0)
+                        try
                         {
-                            lastCfgCheck = now;
-                            ReloadState(userDirFull, json, ref activeSkin, ref cornerRadius, ref shadowInset, ref fxCfg);
-                        }
+                            var now = DateTime.UtcNow;
 
-                        // Refresh WeaselServer PIDs every 1.5s
-                        if ((now - lastPidCheck).TotalSeconds >= 1.5)
-                        {
-                            lastPidCheck = now;
-                            weaselPids.Clear();
-                            try
+                            // Refresh config & active skin every 0.8s
+                            if ((now - lastCfgCheck).TotalSeconds >= 0.8)
                             {
-                                foreach (var p in Process.GetProcessesByName("WeaselServer"))
+                                lastCfgCheck = now;
+                                ReloadState(userDirFull, json, ref activeSkin, ref cornerRadius, ref shadowInset, ref fxCfg);
+                            }
+
+                            // Refresh WeaselServer PIDs every 2.0s (used to filter out tiny 32x32 Weasel status popups)
+                            if ((now - lastPidCheck).TotalSeconds >= 2.0)
+                            {
+                                lastPidCheck = now;
+                                weaselPids.Clear();
+                                try
                                 {
-                                    weaselPids.Add((uint)p.Id);
-                                    p.Dispose();
+                                    foreach (var p in Process.GetProcessesByName("WeaselServer"))
+                                    {
+                                        weaselPids.Add((uint)p.Id);
+                                        p.Dispose();
+                                    }
+                                }
+                                catch { }
+                            }
+
+                            if (!fxCfg.fx_enabled && !fxCfg.dragon_enabled)
+                            {
+                                backWnd.HideOverlay();
+                                dragonWnd.HideOverlay();
+                                Application.DoEvents();
+                                if (stopEvent.WaitOne(180)) break;
+                                continue;
+                            }
+
+                            RECT wRect;
+                            IntPtr weaselHwnd = FindWeaselCandidateWindow(weaselPids, backWnd.Handle, dragonWnd.Handle, out wRect);
+                            if (weaselHwnd == IntPtr.Zero)
+                            {
+                                backWnd.HideOverlay();
+                                dragonWnd.HideOverlay();
+                                Application.DoEvents();
+                                if (stopEvent.WaitOne(50)) break;
+                                continue;
+                            }
+
+                            int rawW = wRect.Right - wRect.Left;
+                            int rawH = wRect.Bottom - wRect.Top;
+                            // Inset to match inner candidate box excluding Weasel outer shadow margins
+                            int inset = (shadowInset > 0 && rawW > shadowInset * 2 + 40 && rawH > shadowInset * 2 + 24) ? shadowInset : 0;
+                            int bx = wRect.Left + inset;
+                            int by = wRect.Top + inset;
+                            int bw = Math.Max(20, rawW - inset * 2);
+                            int bh = Math.Max(20, rawH - inset * 2);
+
+                            double t = sw.Elapsed.TotalSeconds;
+
+                            // 1. Render animated backdrop + flowing gradient border directly behind Weasel candidate window
+                            if (fxCfg.fx_enabled)
+                            {
+                                using (var bmp = new Bitmap(bw, bh, PixelFormat.Format32bppPArgb))
+                                using (var g = Graphics.FromImage(bmp))
+                                {
+                                    g.Clear(Color.Transparent);
+                                    var r = new Rectangle(0, 0, bw, bh);
+                                    SkinFxRenderer.DrawDynamicBackdrop(g, r, cornerRadius, activeSkin, t, fxCfg.backdrop_opacity);
+                                    SkinFxRenderer.DrawGradientBorder(g, r, cornerRadius, activeSkin, t, 2.2f);
+                                    backWnd.RenderBitmap(bmp, bx, by, weaselHwnd);
                                 }
                             }
-                            catch { }
-                        }
-
-                        if ((!fxCfg.fx_enabled && !fxCfg.dragon_enabled) || weaselPids.Count == 0)
-                        {
-                            backWnd.HideOverlay();
-                            dragonWnd.HideOverlay();
-                            Application.DoEvents();
-                            if (stopEvent.WaitOne(180)) break;
-                            continue;
-                        }
-
-                        RECT wRect;
-                        IntPtr weaselHwnd = FindWeaselCandidateWindow(weaselPids, out wRect);
-                        if (weaselHwnd == IntPtr.Zero)
-                        {
-                            backWnd.HideOverlay();
-                            dragonWnd.HideOverlay();
-                            Application.DoEvents();
-                            if (stopEvent.WaitOne(70)) break;
-                            continue;
-                        }
-
-                        int rawW = wRect.Right - wRect.Left;
-                        int rawH = wRect.Bottom - wRect.Top;
-                        // Inset to match inner candidate box excluding Weasel shadow margins
-                        int inset = (rawW > shadowInset * 2 + 40 && rawH > shadowInset * 2 + 24) ? shadowInset : 0;
-                        int bx = wRect.Left + inset;
-                        int by = wRect.Top + inset;
-                        int bw = Math.Max(20, rawW - inset * 2);
-                        int bh = Math.Max(20, rawH - inset * 2);
-
-                        double t = sw.Elapsed.TotalSeconds;
-
-                        // 1. Render animated backdrop + flowing gradient border directly behind Weasel candidate window
-                        if (fxCfg.fx_enabled)
-                        {
-                            using (var bmp = new Bitmap(bw, bh, PixelFormat.Format32bppPArgb))
-                            using (var g = Graphics.FromImage(bmp))
+                            else
                             {
-                                g.Clear(Color.Transparent);
-                                var r = new Rectangle(0, 0, bw, bh);
-                                SkinFxRenderer.DrawDynamicBackdrop(g, r, cornerRadius, activeSkin, t, fxCfg.backdrop_opacity);
-                                SkinFxRenderer.DrawGradientBorder(g, r, cornerRadius, activeSkin, t, 2.2f);
-                                backWnd.RenderBitmap(bmp, bx, by, weaselHwnd);
+                                backWnd.HideOverlay();
                             }
-                        }
-                        else
-                        {
-                            backWnd.HideOverlay();
-                        }
 
-                        // 2. Render top golden dragon on mecha_core (perched along top border)
-                        bool showDragon = fxCfg.dragon_enabled &&
-                                          string.Equals(activeSkin, "mecha_core", StringComparison.OrdinalIgnoreCase);
-                        if (showDragon)
-                        {
-                            var candRect = new Rectangle(bx, by, bw, bh);
-                            var drRect = SkinFxRenderer.ComputeDragonBounds(candRect);
-                            // Add slight top/side padding for ember sparks and bobbing
-                            int pad = 10;
-                            int dw = drRect.Width + pad * 2;
-                            int dh = drRect.Height + pad * 2;
-                            using (var dbmp = new Bitmap(dw, dh, PixelFormat.Format32bppPArgb))
-                            using (var g = Graphics.FromImage(dbmp))
+                            // 2. Render top golden dragon on mecha_core (perched along top border)
+                            bool showDragon = fxCfg.dragon_enabled &&
+                                              string.Equals(activeSkin, "mecha_core", StringComparison.OrdinalIgnoreCase);
+                            if (showDragon)
                             {
-                                g.Clear(Color.Transparent);
-                                SkinFxRenderer.DrawTopDragon(g, new Rectangle(pad, pad, drRect.Width, drRect.Height), t);
-                                dragonWnd.RenderBitmap(dbmp, drRect.X - pad, drRect.Y - pad, LayeredOverlayWindow.HWND_TOPMOST);
+                                var candRect = new Rectangle(bx, by, bw, bh);
+                                var drRect = SkinFxRenderer.ComputeDragonBounds(candRect);
+                                int pad = 10;
+                                int dw = drRect.Width + pad * 2;
+                                int dh = drRect.Height + pad * 2;
+                                using (var dbmp = new Bitmap(dw, dh, PixelFormat.Format32bppPArgb))
+                                using (var g = Graphics.FromImage(dbmp))
+                                {
+                                    g.Clear(Color.Transparent);
+                                    SkinFxRenderer.DrawTopDragon(g, new Rectangle(pad, pad, drRect.Width, drRect.Height), t);
+                                    dragonWnd.RenderBitmap(dbmp, drRect.X - pad, drRect.Y - pad, LayeredOverlayWindow.HWND_TOPMOST);
+                                }
                             }
-                        }
-                        else
-                        {
-                            dragonWnd.HideOverlay();
-                        }
+                            else
+                            {
+                                dragonWnd.HideOverlay();
+                            }
 
-                        Application.DoEvents();
-                        if (stopEvent.WaitOne(33)) break; // ~30fps smooth animation
+                            Application.DoEvents();
+                            if (stopEvent.WaitOne(33)) break; // ~30fps smooth animation
+                        }
+                        catch
+                        {
+                            // Never crash daemon on transient Win32/GDI+ race conditions
+                            if (stopEvent.WaitOne(100)) break;
+                        }
                     }
 
                     backWnd.HideOverlay();
@@ -941,7 +957,13 @@ namespace RimeIceUpdater
             }
         }
 
-        private static IntPtr FindWeaselCandidateWindow(HashSet<uint> weaselPids, out RECT foundRect)
+        /// <summary>
+        /// Finds the active Weasel TSF candidate window across ALL processes.
+        /// Under Windows TSF, weaselx64.dll creates the candidate panel INSIDE the target
+        /// app's process (Chrome, Electron, WeChat, Notepad, etc.) with class "WeaselPanel" (0.17.4+)
+        /// or "ATL:xxxxxxxx" (<=0.17.4) and TSF popup styles (WS_POPUP | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE).
+        /// </summary>
+        private static IntPtr FindWeaselCandidateWindow(HashSet<uint> weaselPids, IntPtr selfBack, IntPtr selfDragon, out RECT foundRect)
         {
             IntPtr found = IntPtr.Zero;
             RECT bestRect = new RECT();
@@ -949,25 +971,42 @@ namespace RimeIceUpdater
 
             EnumWindows((hwnd, lparam) =>
             {
+                if (hwnd == selfBack || hwnd == selfDragon) return true;
+                if (!IsWindowVisible(hwnd)) return true;
+
+                var sb = new StringBuilder(64);
+                if (GetClassName(hwnd, sb, sb.Capacity) <= 0) return true;
+                string cls = sb.ToString();
+
+                bool isWeaselPanel = string.Equals(cls, "WeaselPanel", StringComparison.OrdinalIgnoreCase);
+                bool isAtl = cls.StartsWith("ATL:", StringComparison.Ordinal);
+                bool isLegacyWeasel = string.Equals(cls, "Weasel", StringComparison.OrdinalIgnoreCase);
+                if (!isWeaselPanel && !isAtl && !isLegacyWeasel) return true;
+
+                uint style = unchecked((uint)GetWindowLong(hwnd, GWL_STYLE));
+                int exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
+                bool isTsfPopup = ((style & WS_POPUP_U) != 0) &&
+                                  ((exStyle & WS_EX_TOOLWINDOW_I) != 0) &&
+                                  ((exStyle & WS_EX_NOACTIVATE_I) != 0);
+
                 uint pid;
                 GetWindowThreadProcessId(hwnd, out pid);
-                if (!weaselPids.Contains(pid)) return true;
-                if (!IsWindowVisible(hwnd)) return true;
+                bool belongsToWeasel = weaselPids.Contains(pid);
+
+                if (!isTsfPopup && !belongsToWeasel) return true;
 
                 RECT r;
                 if (!GetWindowRect(hwnd, out r)) return true;
                 int w = r.Right - r.Left;
                 int h = r.Bottom - r.Top;
-                if (w < 40 || h < 20 || w > 2400 || h > 1200) return true;
+                if (w < 60 || h < 28 || w > 2200 || h > 1000) return true;
 
-                var sb = new StringBuilder(64);
-                GetClassName(hwnd, sb, sb.Capacity);
-                string cls = sb.ToString();
-                if (cls.IndexOf("Tray", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    cls.IndexOf("IPC", StringComparison.OrdinalIgnoreCase) >= 0)
-                    return true;
+                // Exclude tiny WeaselServer status indicator (e.g. 32x32 / 64x64 中/英 switch popup)
+                if (w < 120 && h < 120 && belongsToWeasel) return true;
 
-                int score = (string.Equals(cls, "Weasel", StringComparison.OrdinalIgnoreCase) ? 100 : 10) + (w * h / 1000);
+                int score = (isWeaselPanel ? 300 : (isAtl ? 150 : 100))
+                          + (((exStyle & WS_EX_TOPMOST_I) != 0) ? 50 : 0)
+                          + Math.Min(40, w / 20);
                 if (score > bestScore)
                 {
                     bestScore = score;

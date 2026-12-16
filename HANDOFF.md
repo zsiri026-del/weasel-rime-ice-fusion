@@ -2,7 +2,9 @@
 
 ## 1. 任务目标与当前阶段
 - **目标**：将 `rime/weasel`（小狼毫 v0.17.4）与 `iDvel/rime-ice`（雾凇拼音最新主线 `a324536f15d6`）打包为单个 Windows `.exe` 安装程序，内置原生热更新/首选字/皮肤工坊管理工具，并支持动态艺术底板与机甲核心顶部炎龙特效。
-- **当前阶段（v1.2.0）**：
+- **当前阶段（v1.2.1）**：
+  - 修复 Windows TSF 模式下小狼毫候选框注入目标应用进程（`WeaselPanel` / `ATL:`）导致叠层未匹配的问题，并升级 Per-Monitor DPI v2 坐标对齐与异常自愈保护。
+  - 去掉全部 6 款皮肤的候选项底块与方框，改为清爽无框悬浮排版（`1.是 2.输 ...` 主题亮色高亮首选字）。
   - 已完成 **「机甲核心 · 黑金炎龙 (`mecha_core`)」顶部黑金熔岩机械神龙**（透明抠图 + 呼吸浮动 + 金焰光晕 + 上升火星粒子，精准盘踞在候选框顶边）。
   - 已为 **全部 6 款皮肤** 定制高清宽幅艺术底板原画，并结合 **30fps 实时程序化动态光效**（Ken Burns 视差微动 + 专属粒子/流光/雨丝/代码雨/云雾动画）：
     1. `quantum_holo`（量子全息）：星际虫洞与全息光环底板 + 扫描光束、旋转能量环与星尘粒子
@@ -18,12 +20,12 @@
 
 ## 2. 最新构建产物与校验结果
 - **最终安装包**：`E:\Antigravity\weasel-rime-ice\outputs\Weasel-RimeIce-0.17.4-Setup.exe`
-  - 体积：`24,155,474` 字节（约 23.04 MB，LZMA 固实压缩，共 205 个文件）
-  - SHA256：`8a103e0f416873519c45f54ead930d95c665535f3b5756e2a9028c49ec07d823`
+  - 体积：`24,160,788` 字节（约 23.04 MB，LZMA 固实压缩，共 205 个文件）
+  - SHA256：`0fe88450737590d3d0aaff4f541f4671e23964c20bf43882f0942961c6fe79cb`
   - 校验：`csc.exe` 0 警告 0 错误；NSIS v3.13 Unicode 0 警告 0 错误；`7z t` 校验 `Everything is Ok`。
 - **热更新与动态画境管理工具**：`E:\Antigravity\weasel-rime-ice\updater\RimeIceUpdater.exe`
-  - 体积：`610,816` 字节（约 596 KB）
-  - SHA256：`3eff15c39eaf818c88c7014a5380e89cc90bf8e1c44053914ea4de738d0d39fc`
+  - 体积：`609,792` 字节（约 595 KB）
+  - SHA256：`f5726dddf64b1b1dffa78af4a07bcb80880ee309b9b11ce300dc32698403476e`
   - 新增命令行模式：`--fx-daemon`（启动后台动态画境与炎龙叠层守护）、`--fx-stop`（优雅停止守护）、`--export-previews <目录>`（批量导出 6 款皮肤渲染预览图）。
 - **GitHub 仓库**：`https://github.com/zsiri026-del/weasel-rime-ice-fusion`（`release-manifest.json` 已更新至 `v1.2.0`，如需发布 GitHub Release `v1.2.0` 可随时推送）。
 

@@ -1,4 +1,4 @@
-# Weasel 小狼毫自定义外观配置（v1.2.0：机甲核心黑金炎龙 + 6 款动态艺术底板皮肤）
+# Weasel 小狼毫自定义外观配置（v1.2.1：机甲核心黑金炎龙 + 6 款动态艺术底板 + 流光渐变边框 + 无框纯净选字）
 # 注意：本文件受热更新器与覆盖安装保护，在线更新雾凇拼音时不会被覆盖。
 
 patch:
@@ -17,168 +17,170 @@ patch:
   style/horizontal: true
   style/inline_preedit: false
   style/preedit_type: composition
-  style/label_format: "⟨%s⟩"
-  style/mark_text: "❖"
+  style/label_format: "%s."
+  style/mark_text: ""
   style/display_tray_icon: true
   style/hover_type: semi_light
   style/paging_on_scroll: true
 
   style/layout/align_type: center
-  style/layout/min_width: 300
+  style/layout/min_width: 320
   style/layout/max_width: 0
   style/layout/min_height: 0
   style/layout/max_height: 0
   style/layout/border_width: 2
-  style/layout/margin_x: 14
+  style/layout/margin_x: 16
   style/layout/margin_y: 10
   style/layout/spacing: 10
-  style/layout/candidate_spacing: 12
-  style/layout/hilite_spacing: 5
-  style/layout/hilite_padding: 5
+  style/layout/candidate_spacing: 14
+  style/layout/hilite_spacing: 4
+  style/layout/hilite_padding: 2
   style/layout/corner_radius: 6
   style/layout/round_corner: 4
-  style/layout/shadow_radius: 10
+  style/layout/shadow_radius: 6
   style/layout/shadow_offset_x: 0
   style/layout/shadow_offset_y: 0
 
-  # === 1. 量子全息（科技风 #1：激光青外发光 + ◈ 菱形核心 + [1] HUD 框） ===
+  # === 1. 量子全息（星际虫洞底板 + 青蓝紫流光渐变框 + 无框纯净选字） ===
   preset_color_schemes/quantum_holo:
     name: "量子全息／Quantum Holo"
     author: "Weasel-RimeIce"
-    back_color: 0x721E1308
+    back_color: 0x451E1308
     border_color: 0x00000000
-    shadow_color: 0x88FFF000
-    text_color: 0xFFFFF280
+    shadow_color: 0x55FFF000
+    text_color: 0xFFFFF8A0
     hilited_text_color: 0xFFFFFFFF
     hilited_back_color: 0x00000000
-    hilited_mark_color: 0xFFFFF000
-    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_mark_color: 0x00000000
+    hilited_candidate_text_color: 0xFFFFFA50
     hilited_candidate_label_color: 0xFFFFF000
-    hilited_candidate_back_color: 0xCC785A00
-    hilited_candidate_border_color: 0xFFFFF000
-    hilited_candidate_shadow_color: 0x66FFF000
-    candidate_text_color: 0xFFF5ECE0
-    candidate_back_color: 0x22382810
-    candidate_border_color: 0x45FFF000
-    label_color: 0xFFE6C850
-    comment_text_color: 0xFFA89870
-    prevpage_color: 0xFFE6C850
+    hilited_candidate_back_color: 0x00000000
+    hilited_candidate_border_color: 0x00000000
+    hilited_candidate_shadow_color: 0x00000000
+    candidate_text_color: 0xFFF8F2E8
+    candidate_back_color: 0x00000000
+    candidate_border_color: 0x00000000
+    label_color: 0xFFE6D496
+    comment_text_color: 0xFFA8C0CC
+    prevpage_color: 0xFFE6D496
     nextpage_color: 0xFFFFF000
 
-  # === 2. 赛博超频（科技风 #2：电光品红霓虹 + ⚡ 高压闪电 + 01· 终端编号） ===
+  # === 2. 赛博超频（雨夜都市底板 + 品红紫青流光渐变框 + 无框纯净选字） ===
   preset_color_schemes/cyber_overdrive:
     name: "赛博超频／Cyber Overdrive"
     author: "Weasel-RimeIce"
-    back_color: 0x721A0A0D
+    back_color: 0x451A0A0D
     border_color: 0x00000000
-    shadow_color: 0x80A020E0
-    text_color: 0xFFFFEA60
-    hilited_text_color: 0xFFFFF8B8
+    shadow_color: 0x55A020E0
+    text_color: 0xFFFFF082
+    hilited_text_color: 0xFFFFFFFF
     hilited_back_color: 0x00000000
-    hilited_mark_color: 0xFF00E6FF
-    hilited_candidate_text_color: 0xFFFFFFFF
-    hilited_candidate_label_color: 0xFF00E6FF
-    hilited_candidate_back_color: 0xD96E1ED9
-    hilited_candidate_border_color: 0xFF9E58FF
-    hilited_candidate_shadow_color: 0x70852AFF
-    candidate_text_color: 0xFFF6E8F0
-    candidate_back_color: 0x2628121E
-    candidate_border_color: 0x45852AFF
-    label_color: 0xFFE090C8
-    comment_text_color: 0xFFB078A0
-    prevpage_color: 0xFFE090C8
+    hilited_mark_color: 0x00000000
+    hilited_candidate_text_color: 0xFFBA76FF
+    hilited_candidate_label_color: 0xFF60E6FF
+    hilited_candidate_back_color: 0x00000000
+    hilited_candidate_border_color: 0x00000000
+    hilited_candidate_shadow_color: 0x00000000
+    candidate_text_color: 0xFFF8EEF4
+    candidate_back_color: 0x00000000
+    candidate_border_color: 0x00000000
+    label_color: 0xFFE8A6D4
+    comment_text_color: 0xFFB888B0
+    prevpage_color: 0xFFE8A6D4
     nextpage_color: 0xFF852AFF
 
-  # === 3. 矩阵终端（科技风 #3：黑客矩阵绿 + ▸ 光标徽标 + 1⟩ 命令行编号） ===
+  # === 3. 矩阵终端（翡翠数字神殿底板 + 荧光绿流光渐变框 + 无框纯净选字） ===
   preset_color_schemes/matrix_core:
     name: "矩阵终端／Matrix Core"
     author: "Weasel-RimeIce"
-    back_color: 0x720B1105
+    back_color: 0x450B1105
     border_color: 0x00000000
-    shadow_color: 0x7855CC00
-    text_color: 0xFFB2FF7C
-    hilited_text_color: 0xFFE0FFD0
+    shadow_color: 0x5555CC00
+    text_color: 0xFFC4FF96
+    hilited_text_color: 0xFFFFFFFF
     hilited_back_color: 0x00000000
-    hilited_mark_color: 0xFF88FF00
-    hilited_candidate_text_color: 0xFFFFFFFF
-    hilited_candidate_label_color: 0xFF88FF00
-    hilited_candidate_back_color: 0xCC2E4A0D
-    hilited_candidate_border_color: 0xFF88FF00
-    hilited_candidate_shadow_color: 0x6666DD00
-    candidate_text_color: 0xFFDFF4D8
-    candidate_back_color: 0x24182810
-    candidate_border_color: 0x4588FF00
-    label_color: 0xFF7CD050
-    comment_text_color: 0xFF709C60
-    prevpage_color: 0xFF7CD050
+    hilited_mark_color: 0x00000000
+    hilited_candidate_text_color: 0xFFA0FF50
+    hilited_candidate_label_color: 0xFF6EFFA0
+    hilited_candidate_back_color: 0x00000000
+    hilited_candidate_border_color: 0x00000000
+    hilited_candidate_shadow_color: 0x00000000
+    candidate_text_color: 0xFFE8F8E2
+    candidate_back_color: 0x00000000
+    candidate_border_color: 0x00000000
+    label_color: 0xFFA2E080
+    comment_text_color: 0xFF84B074
+    prevpage_color: 0xFFA2E080
     nextpage_color: 0xFF88FF00
 
-  # === 4. 机甲核心（科技风 #4：钛黑熔金橙 + ❖ 机甲菱标 + ⟨1⟩ 装甲框） ===
+  # === 4. 机甲核心 · 黑金炎龙（顶部黑金炎龙 + 熔炉底板 + 炽金流光渐变框 + 无框纯净选字） ===
   preset_color_schemes/mecha_core:
     name: "机甲核心／Mecha Core"
     author: "Weasel-RimeIce"
-    back_color: 0x72161312
+    back_color: 0x45161312
     border_color: 0x00000000
-    shadow_color: 0x751070E0
-    text_color: 0xFF8CD6FF
-    hilited_text_color: 0xFFC8ECFF
+    shadow_color: 0x551070E0
+    text_color: 0xFFA0E0FF
+    hilited_text_color: 0xFFFFFFFF
     hilited_back_color: 0x00000000
-    hilited_mark_color: 0xFF141211
-    hilited_candidate_text_color: 0xFF141211
-    hilited_candidate_label_color: 0xFF282018
-    hilited_candidate_back_color: 0xEB22AAFF
-    hilited_candidate_border_color: 0xFF70D0FF
-    hilited_candidate_shadow_color: 0x701B9EFF
-    candidate_text_color: 0xFFE8EEF2
-    candidate_back_color: 0x28242220
-    candidate_border_color: 0x451B9EFF
-    label_color: 0xFF58A8E0
-    comment_text_color: 0xFF7A8896
-    prevpage_color: 0xFF58A8E0
+    hilited_mark_color: 0x00000000
+    hilited_candidate_text_color: 0xFF44C4FF
+    hilited_candidate_label_color: 0xFF24A6FF
+    hilited_candidate_back_color: 0x00000000
+    hilited_candidate_border_color: 0x00000000
+    hilited_candidate_shadow_color: 0x00000000
+    candidate_text_color: 0xFFECF2F5
+    candidate_back_color: 0x00000000
+    candidate_border_color: 0x00000000
+    label_color: 0xFF78B8E2
+    comment_text_color: 0xFF8C9AA8
+    prevpage_color: 0xFF78B8E2
     nextpage_color: 0xFF1B9EFF
 
-  # === 5. 星舰红警（科技风 #5：战术炭黑猩红 + ⟁ 准星徽标 + 〔1〕 瞄准框） ===
+  # === 5. 星舰红警（猩红超新星底板 + 猩红橙紫流光渐变框 + 无框纯净选字） ===
   preset_color_schemes/redline_hud:
     name: "星舰红警／Redline HUD"
     author: "Weasel-RimeIce"
-    back_color: 0x720C0913
+    back_color: 0x450C0913
     border_color: 0x00000000
-    shadow_color: 0x803818E0
-    text_color: 0xFFD0C4FF
+    shadow_color: 0x553818E0
+    text_color: 0xFFDACFFF
     hilited_text_color: 0xFFFFFFFF
     hilited_back_color: 0x00000000
-    hilited_mark_color: 0xFF60F0FF
-    hilited_candidate_text_color: 0xFFFFFFFF
-    hilited_candidate_label_color: 0xFF80F0FF
-    hilited_candidate_back_color: 0xD93A1DC8
-    hilited_candidate_border_color: 0xFF6852FF
-    hilited_candidate_shadow_color: 0x754C2EFF
-    candidate_text_color: 0xFFEAE8F4
-    candidate_back_color: 0x261C1624
-    candidate_border_color: 0x454C2EFF
-    label_color: 0xFF8070E0
-    comment_text_color: 0xFF8A809C
-    prevpage_color: 0xFF8070E0
+    hilited_mark_color: 0x00000000
+    hilited_candidate_text_color: 0xFF826EFF
+    hilited_candidate_label_color: 0xFF6EDCFF
+    hilited_candidate_back_color: 0x00000000
+    hilited_candidate_border_color: 0x00000000
+    hilited_candidate_shadow_color: 0x00000000
+    candidate_text_color: 0xFFF0EEF6
+    candidate_back_color: 0x00000000
+    candidate_border_color: 0x00000000
+    label_color: 0xFFA294E8
+    comment_text_color: 0xFF988EA8
+    prevpage_color: 0xFFA294E8
     nextpage_color: 0xFF4C2EFF
 
-  # === 6. 青绿琉璃（经典默认保留） ===
+  # === 6. 青绿琉璃（千里江山山水底板 + 冰翠鎏金流光渐变框 + 无框纯净选字） ===
   preset_color_schemes/qinglv_liuli:
     name: "青绿琉璃／Jade Mist"
     author: "Weasel-RimeIce"
-    back_color: 0x72705F20
+    back_color: 0x45705F20
     border_color: 0x00000000
-    shadow_color: 0x66000000
-    text_color: 0xFFF8F2DE
+    shadow_color: 0x44000000
+    text_color: 0xFFFCF8E8
     hilited_text_color: 0xFFFFFFFF
     hilited_back_color: 0x00000000
-    hilited_mark_color: 0xFFF5EED8
-    hilited_candidate_text_color: 0xFFFFFFFF
-    hilited_candidate_label_color: 0xFFF5EED8
-    hilited_candidate_back_color: 0x8C827029
-    hilited_candidate_border_color: 0x99A6964B
-    candidate_text_color: 0xFFF4ECE0
+    hilited_mark_color: 0x00000000
+    hilited_candidate_text_color: 0xFFF0FC9C
+    hilited_candidate_label_color: 0xFFA4E4F8
+    hilited_candidate_back_color: 0x00000000
+    hilited_candidate_border_color: 0x00000000
+    hilited_candidate_shadow_color: 0x00000000
+    candidate_text_color: 0xFFFAF8F2
     candidate_back_color: 0x00000000
-    label_color: 0xFFE6D8B8
-    comment_text_color: 0xFFC8B88C
-    prevpage_color: 0xFFD8C69A
-    nextpage_color: 0xFFF5EED8
+    candidate_border_color: 0x00000000
+    label_color: 0xFFEEE8CE
+    comment_text_color: 0xFFD4C8A4
+    prevpage_color: 0xFFE2D8B8
+    nextpage_color: 0xFFF8F2E0
