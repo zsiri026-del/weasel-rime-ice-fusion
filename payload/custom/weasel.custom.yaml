@@ -20,7 +20,7 @@ patch:
   style/label_format: "%s."
   style/mark_text: ""
   style/display_tray_icon: true
-  style/hover_type: semi_light
+  style/hover_type: none
   style/paging_on_scroll: true
 
   style/layout/align_type: center
@@ -37,7 +37,7 @@ patch:
   style/layout/hilite_padding: 2
   style/layout/corner_radius: 6
   style/layout/round_corner: 4
-  style/layout/shadow_radius: 6
+  style/layout/shadow_radius: 0
   style/layout/shadow_offset_x: 0
   style/layout/shadow_offset_y: 0
 
@@ -45,9 +45,11 @@ patch:
   preset_color_schemes/quantum_holo:
     name: "量子全息／Quantum Holo"
     author: "Weasel-RimeIce"
-    back_color: 0x451E1308
+    back_color: 0x381E1308
     border_color: 0x00000000
-    shadow_color: 0x55FFF000
+    shadow_color: 0x00000000
+    candidate_shadow_color: 0x00000000
+    hilited_shadow_color: 0x00000000
     text_color: 0xFFFFF8A0
     hilited_text_color: 0xFFFFFFFF
     hilited_back_color: 0x00000000
@@ -69,9 +71,11 @@ patch:
   preset_color_schemes/cyber_overdrive:
     name: "赛博超频／Cyber Overdrive"
     author: "Weasel-RimeIce"
-    back_color: 0x451A0A0D
+    back_color: 0x381A0A0D
     border_color: 0x00000000
-    shadow_color: 0x55A020E0
+    shadow_color: 0x00000000
+    candidate_shadow_color: 0x00000000
+    hilited_shadow_color: 0x00000000
     text_color: 0xFFFFF082
     hilited_text_color: 0xFFFFFFFF
     hilited_back_color: 0x00000000
@@ -93,9 +97,11 @@ patch:
   preset_color_schemes/matrix_core:
     name: "矩阵终端／Matrix Core"
     author: "Weasel-RimeIce"
-    back_color: 0x450B1105
+    back_color: 0x380B1105
     border_color: 0x00000000
-    shadow_color: 0x5555CC00
+    shadow_color: 0x00000000
+    candidate_shadow_color: 0x00000000
+    hilited_shadow_color: 0x00000000
     text_color: 0xFFC4FF96
     hilited_text_color: 0xFFFFFFFF
     hilited_back_color: 0x00000000
@@ -117,9 +123,11 @@ patch:
   preset_color_schemes/mecha_core:
     name: "机甲核心／Mecha Core"
     author: "Weasel-RimeIce"
-    back_color: 0x45161312
+    back_color: 0x38161312
     border_color: 0x00000000
-    shadow_color: 0x551070E0
+    shadow_color: 0x00000000
+    candidate_shadow_color: 0x00000000
+    hilited_shadow_color: 0x00000000
     text_color: 0xFFA0E0FF
     hilited_text_color: 0xFFFFFFFF
     hilited_back_color: 0x00000000
@@ -141,9 +149,11 @@ patch:
   preset_color_schemes/redline_hud:
     name: "星舰红警／Redline HUD"
     author: "Weasel-RimeIce"
-    back_color: 0x450C0913
+    back_color: 0x380C0913
     border_color: 0x00000000
-    shadow_color: 0x553818E0
+    shadow_color: 0x00000000
+    candidate_shadow_color: 0x00000000
+    hilited_shadow_color: 0x00000000
     text_color: 0xFFDACFFF
     hilited_text_color: 0xFFFFFFFF
     hilited_back_color: 0x00000000
@@ -165,9 +175,11 @@ patch:
   preset_color_schemes/qinglv_liuli:
     name: "青绿琉璃／Jade Mist"
     author: "Weasel-RimeIce"
-    back_color: 0x45705F20
+    back_color: 0x38705F20
     border_color: 0x00000000
-    shadow_color: 0x44000000
+    shadow_color: 0x00000000
+    candidate_shadow_color: 0x00000000
+    hilited_shadow_color: 0x00000000
     text_color: 0xFFFCF8E8
     hilited_text_color: 0xFFFFFFFF
     hilited_back_color: 0x00000000

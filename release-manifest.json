@@ -1,9 +1,9 @@
 {
-  "fusion_version": "1.2.1",
+  "fusion_version": "1.2.2",
   "weasel_version": "0.17.4",
-  "updater_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.2.1/RimeIceUpdater.exe",
-  "updater_sha256": "f5726dddf64b1b1dffa78af4a07bcb80880ee309b9b11ce300dc32698403476e",
-  "installer_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.2.1/Weasel-RimeIce-0.17.4-Setup.exe",
-  "installer_sha256": "0fe88450737590d3d0aaff4f541f4671e23964c20bf43882f0942961c6fe79cb",
-  "changelog": "v1.2.1 修复 TSF 注入进程候选框跟踪（动态底板、渐变边框与黑金炎龙在浏览器/微信/桌面应用实打全面生效）+ 去掉全部厚重选字方块，升级为无框纯净悬浮文字排版。"
+  "updater_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.2.2/RimeIceUpdater.exe",
+  "updater_sha256": "250eb42036923d53be7583d4d6d2283d525c43e14f00b936bb7fb5f1a42d1269",
+  "installer_url": "https://github.com/zsiri026-del/weasel-rime-ice-fusion/releases/download/v1.2.2/Weasel-RimeIce-0.17.4-Setup.exe",
+  "installer_sha256": "c8638c8c0609ea834e04cd687a4260dcb4056c4322c2c1cb068fdf75728fa6d6",
+  "changelog": "v1.2.2 稳态底板与彻底无框优化：取消背景原画晃动缩放（保持原画稳如磐石，仅保留细腻流光/粒子/云雾/炎龙动效）；清零小狼毫候选项与编码阴影底块并关闭悬停方框，实现真正 100% 无框纯净悬浮文字。"
 }

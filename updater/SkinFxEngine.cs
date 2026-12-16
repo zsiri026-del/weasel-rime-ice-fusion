@@ -127,23 +127,18 @@ namespace RimeIceUpdater
                 {
                     g.SetClip(clipPath, CombineMode.Intersect);
 
-                    // 1. Base AI artwork with gentle cinematic Ken Burns parallax & breathing zoom
+                    // 1. Base AI artwork rendered rock-steady (cover-fit, zero wobbling/panning)
                     var bg = SkinFxAssets.GetBackdrop(skinId);
                     if (bg != null)
                     {
-                        float zoom = 1.07f + 0.03f * (float)Math.Sin(t * 0.65);
-                        float panX = (float)Math.Sin(t * 0.42) * 0.028f;
-                        float panY = (float)Math.Cos(t * 0.55) * 0.025f;
-
-                        // Cover-fit calculation
                         float scaleX = (float)rect.Width / bg.Width;
                         float scaleY = (float)rect.Height / bg.Height;
-                        float scale = Math.Max(scaleX, scaleY) * zoom;
+                        float scale = Math.Max(scaleX, scaleY);
 
                         float drawW = bg.Width * scale;
                         float drawH = bg.Height * scale;
-                        float drawX = rect.X + (rect.Width - drawW) * 0.5f + panX * rect.Width;
-                        float drawY = rect.Y + (rect.Height - drawH) * 0.5f + panY * rect.Height;
+                        float drawX = rect.X + (rect.Width - drawW) * 0.5f;
+                        float drawY = rect.Y + (rect.Height - drawH) * 0.5f;
 
                         float alphaFrac = Math.Max(0.25f, Math.Min(1.0f, opacity / 255f));
                         using (var ia = new ImageAttributes())
@@ -153,7 +148,7 @@ namespace RimeIceUpdater
                             ia.SetColorMatrix(cm, ColorMatrixFlag.Default, ColorAdjustType.Bitmap);
                             g.DrawImage(
                                 bg,
-                                new Rectangle((int)drawX, (int)drawY, (int)Math.Ceiling(drawW), (int)Math.Ceiling(drawH)),
+                                new Rectangle((int)Math.Round(drawX), (int)Math.Round(drawY), (int)Math.Ceiling(drawW), (int)Math.Ceiling(drawH)),
                                 0, 0, bg.Width, bg.Height,
                                 GraphicsUnit.Pixel,
                                 ia);

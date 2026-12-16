@@ -140,7 +140,7 @@ namespace RimeIceUpdater
     public class MainForm : Form
     {
         private const string FALLBACK_WEASEL_VER = "0.17.4";
-        private const string LOCAL_FUSION_VER = "1.2.1";
+        private const string LOCAL_FUSION_VER = "1.2.2";
         private const string FUSION_REPO = "zsiri026-del/weasel-rime-ice-fusion";
         private static readonly string[] ProtectedExact = new[]
         {
@@ -2204,7 +2204,7 @@ namespace RimeIceUpdater
                 sb.AppendLine("  style/label_format: \"" + sk.LabelFormat + "\"");
                 sb.AppendLine("  style/mark_text: \"" + sk.MarkText + "\"");
                 sb.AppendLine("  style/display_tray_icon: true");
-                sb.AppendLine("  style/hover_type: semi_light");
+                sb.AppendLine("  style/hover_type: none");
                 sb.AppendLine("  style/paging_on_scroll: true");
                 sb.AppendLine();
                 bool useFx = _chkDynamicBackdrop != null && _chkDynamicBackdrop.Checked;
@@ -2226,7 +2226,7 @@ namespace RimeIceUpdater
                 sb.AppendLine("  style/layout/hilite_padding: 5");
                 sb.AppendLine("  style/layout/corner_radius: " + (int)_numCornerRadius.Value);
                 sb.AppendLine("  style/layout/round_corner: " + Math.Min(4, (int)_numCornerRadius.Value));
-                sb.AppendLine("  style/layout/shadow_radius: " + (useFx ? 6 : 8));
+                sb.AppendLine("  style/layout/shadow_radius: " + (useFx ? 0 : 8));
                 sb.AppendLine("  style/layout/shadow_offset_x: 0");
                 sb.AppendLine("  style/layout/shadow_offset_y: 0");
                 sb.AppendLine();
@@ -2237,18 +2237,24 @@ namespace RimeIceUpdater
                     if (useFx)
                     {
                         // 启用动态艺术底板时：
-                        // 1. 将 Weasel 原生 back_color 设为轻透玻璃态 (0x45)，让底层动态画境高清透出且文字清晰
-                        // 2. 将 Weasel 原生 border_color 设为全透明 (0x00000000)，让流光渐变边框完整呈现
+                        // 1. 将 Weasel 原生 back_color 设为轻透玻璃态 (0x38)，让底层稳态画境清晰透出
+                        // 2. 将原生 border_color / shadow_color 设为全透明，彻底消除文字与候选项背后的暗色方框
                         block = System.Text.RegularExpressions.Regex.Replace(
                             block,
                             @"(back_color:\s*0x)[0-9A-Fa-f]{2}([0-9A-Fa-f]{6})",
-                            "${1}45${2}");
+                            "${1}38${2}");
                         block = System.Text.RegularExpressions.Regex.Replace(
                             block,
                             @"(\n\s*border_color:\s*)0x[0-9A-Fa-f]{8}",
                             "${1}0x00000000");
+                        block = System.Text.RegularExpressions.Regex.Replace(
+                            block,
+                            @"(\n\s*shadow_color:\s*)0x[0-9A-Fa-f]{8}",
+                            "${1}0x00000000");
                     }
                     sb.AppendLine(block);
+                    sb.AppendLine("    candidate_shadow_color: 0x00000000");
+                    sb.AppendLine("    hilited_shadow_color: 0x00000000");
                     sb.AppendLine();
                 }
 
