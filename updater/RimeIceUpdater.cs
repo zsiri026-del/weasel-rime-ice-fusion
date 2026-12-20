@@ -140,7 +140,7 @@ namespace RimeIceUpdater
     public class MainForm : Form
     {
         private const string FALLBACK_WEASEL_VER = "0.18.0";
-        private const string LOCAL_FUSION_VER = "1.3.0";
+        private const string LOCAL_FUSION_VER = "1.3.1";
         private const string FUSION_REPO = "zsiri026-del/weasel-rime-ice-fusion";
         private static readonly string[] ProtectedExact = new[]
         {
@@ -838,12 +838,25 @@ namespace RimeIceUpdater
             _btnSelfUpdate.Visible = false;
             _btnSelfUpdate.Click += async (s, e) => await RunSelfUpdateAsync();
 
-            _btnOpenWeaselRelease = MakeButton("下载新版小狼毫", new Point(680, 77), new Size(124, 32), Color.FromArgb(196, 122, 32), Color.White);
+            _btnOpenWeaselRelease = MakeButton("下载新版小狼毫安装包", new Point(586, 117), new Size(164, 28), Color.FromArgb(196, 122, 32), Color.White);
             _btnOpenWeaselRelease.Visible = false;
             _btnOpenWeaselRelease.Click += (s, e) =>
             {
-                if (!string.IsNullOrEmpty(_remoteWeaselUrl))
-                    Process.Start(_remoteWeaselUrl);
+                // 若融合版已同步该小狼毫内核并提供安装包，优先下载融合版安装包；否则回退上游 Release 页
+                string targetUrl = null;
+                if (_remoteFusion != null &&
+                    !string.IsNullOrEmpty(_remoteFusion.installer_url) &&
+                    !string.IsNullOrEmpty(_remoteFusion.weasel_version) &&
+                    IsRemoteNewer(_remoteFusion.weasel_version, _localWeaselVer))
+                {
+                    targetUrl = _remoteFusion.installer_url;
+                }
+                else if (!string.IsNullOrEmpty(_remoteWeaselUrl))
+                {
+                    targetUrl = _remoteWeaselUrl;
+                }
+                if (!string.IsNullOrEmpty(targetUrl))
+                    Process.Start(targetUrl);
             };
 
             _chkAutoPush = new CheckBox
@@ -1512,7 +1525,6 @@ namespace RimeIceUpdater
             try
             {
                 Log("正在调用 WeaselDeployer.exe /deploy 并等待编译完成...");
-                DateTime deployStartUtc = DateTime.UtcNow.AddSeconds(-2);
                 var res = await Task.Run(() =>
                 {
                     var psi = new ProcessStartInfo(deployer, "/deploy")
@@ -1528,17 +1540,21 @@ namespace RimeIceUpdater
                         if (proc.ExitCode != 0) return Tuple.Create(false, "WeaselDeployer.exe 返回非零退出码：" + proc.ExitCode);
                         string buildDefault = Path.Combine(_userDirFull, "build", "default.yaml");
                         string buildWeasel = Path.Combine(_userDirFull, "build", "weasel.yaml");
+                        string customWeasel = Path.Combine(_userDirFull, "weasel.custom.yaml");
                         if (!File.Exists(buildDefault) || !File.Exists(buildWeasel))
                             return Tuple.Create(false, "部署进程已退出，但未检测到 build\\default.yaml 或 build\\weasel.yaml 产物");
-                        if (File.GetLastWriteTimeUtc(buildWeasel) < deployStartUtc)
-                            return Tuple.Create(false, "WeaselDeployer 已退出，但 build\\weasel.yaml 未刷新（可能被占用或配置语法异常）");
+                        // librime 在 weasel.custom.yaml 内容未变化时会跳过重写 build\weasel.yaml，
+                        // 因此仅在 build\weasel.yaml 明显旧于 weasel.custom.yaml 时才判定为未刷新
+                        if (File.Exists(customWeasel) &&
+                            File.GetLastWriteTimeUtc(buildWeasel) < File.GetLastWriteTimeUtc(customWeasel).AddSeconds(-2))
+                            return Tuple.Create(false, "WeaselDeployer 已退出，但 build\\weasel.yaml 旧于 weasel.custom.yaml（可能被占用或配置语法异常）");
                         if (!string.IsNullOrEmpty(expectedSkinId))
                         {
                             string compiled = File.ReadAllText(buildWeasel, Encoding.UTF8);
                             if (compiled.IndexOf("color_scheme: " + expectedSkinId, StringComparison.OrdinalIgnoreCase) < 0)
                                 return Tuple.Create(false, "build\\weasel.yaml 中未检测到目标皮肤 " + expectedSkinId + "，请检查是否有其他 custom 文件冲突");
                         }
-                        return Tuple.Create(true, "部署退出码 0 且 build\\weasel.yaml 已刷新验收");
+                        return Tuple.Create(true, "部署退出码 0 且 build\\weasel.yaml 验收通过");
                     }
                 });
 
