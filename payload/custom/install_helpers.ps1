@@ -1,6 +1,6 @@
 ﻿param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('StopScoped', 'IsolateUserDir', 'WriteInstallationYaml', 'VerifyDeployAndServer', 'RegisterAutoCheckTask', 'RemoveAutoCheckTask')]
+    [ValidateSet('StopScoped', 'StageLockedDlls', 'IsolateUserDir', 'WriteInstallationYaml', 'VerifyDeployAndServer', 'RegisterAutoCheckTask', 'RemoveAutoCheckTask')]
     [string]$Action,
 
     [string]$TargetDir = '',
@@ -30,6 +30,45 @@ switch ($Action) {
             }
         }
         if ($failed) { exit 1 }
+        exit 0
+    }
+
+    'StageLockedDlls' {
+        if (-not $TargetDir -or -not (Test-Path -LiteralPath $TargetDir)) { exit 0 }
+
+        # 顺手清理上次升级残留的 .old.* 文件
+        Get-ChildItem -LiteralPath $TargetDir -Filter '*.old.*' -File -ErrorAction SilentlyContinue | ForEach-Object {
+            try { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop } catch { }
+        }
+
+        Add-Type -Namespace 'WeaselNative' -Name 'FileOps' -MemberDefinition @'
+            [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+            public static extern bool MoveFileEx(string lpExistingFileName, string lpNewFileName, int dwFlags);
+'@ -ErrorAction SilentlyContinue
+
+        $ts = Get-Date -Format 'yyyyMMddHHmmss'
+        $renamedAny = $false
+        $targets = @('weasel.dll', 'weaselx64.dll', 'weaselARM.dll', 'weaselARM64.dll', 'weaselARM64X.dll', 'rime.dll', 'WinSparkle.dll')
+        foreach ($name in $targets) {
+            $full = Join-Path $TargetDir $name
+            if (-not (Test-Path -LiteralPath $full)) { continue }
+            try {
+                Remove-Item -LiteralPath $full -Force -ErrorAction Stop
+            } catch {
+                # 文件正被已运行程序映射锁定：Windows 允许重命名已加载 DLL 并登记重启删除
+                $moved = "$full.old.$ts"
+                try {
+                    Move-Item -LiteralPath $full -Destination $moved -Force -ErrorAction Stop
+                    [void][WeaselNative.FileOps]::MoveFileEx($moved, $null, 4) # MOVEFILE_DELAY_UNTIL_REBOOT
+                    Write-Output "检测到运行中进程正在占用 $name，已安全重命名为 $([System.IO.Path]::GetFileName($moved)) 并登记重启后清理。"
+                    $renamedAny = $true
+                } catch {
+                    Write-Error "无法替换被占用的组件 $name ：$($_.Exception.Message)"
+                    exit 1
+                }
+            }
+        }
+        if ($renamedAny) { exit 3010 }
         exit 0
     }
 
@@ -114,6 +153,16 @@ switch ($Action) {
         }
         $srv = Get-Process -Name 'WeaselServer' -ErrorAction SilentlyContinue
         if (-not $srv) { $errs += 'WeaselServer.exe 未处于运行状态' }
+        # 校验程序目录中 WeaselServer.exe 与 weaselx64.dll 主次版本一致，防止跨版本 IPC 错位
+        if ($SyncDir -and (Test-Path -LiteralPath (Join-Path $SyncDir 'WeaselServer.exe')) -and (Test-Path -LiteralPath (Join-Path $SyncDir 'weaselx64.dll'))) {
+            $vSrv = [System.Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $SyncDir 'WeaselServer.exe'))
+            $vDll = [System.Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $SyncDir 'weaselx64.dll'))
+            $sVer = "$($vSrv.FileMajorPart).$($vSrv.FileMinorPart).$($vSrv.FileBuildPart)"
+            $dVer = "$($vDll.FileMajorPart).$($vDll.FileMinorPart).$($vDll.FileBuildPart)"
+            if ($sVer -ne $dVer) {
+                $errs += "内核与 TSF 组件版本不一致（WeaselServer=$sVer vs weaselx64.dll=$dVer），请重启后重新安装"
+            }
+        }
         if ($errs.Count -gt 0) {
             Write-Error ('安装验收未通过：' + ($errs -join '；'))
             exit 1

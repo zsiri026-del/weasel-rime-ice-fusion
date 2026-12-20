@@ -140,7 +140,7 @@ namespace RimeIceUpdater
     public class MainForm : Form
     {
         private const string FALLBACK_WEASEL_VER = "0.18.0";
-        private const string LOCAL_FUSION_VER = "1.3.1";
+        private const string LOCAL_FUSION_VER = "1.3.2";
         private const string FUSION_REPO = "zsiri026-del/weasel-rime-ice-fusion";
         private static readonly string[] ProtectedExact = new[]
         {

@@ -24,6 +24,7 @@ Var UserDataDir
 Var SyncDir
 Var InstallErrors
 Var UninstErrors
+Var NeedReboot
 
 ; === UI 配置 ===
 !define MUI_ICON "..\assets\app_icon.ico"
@@ -66,6 +67,7 @@ FunctionEnd
 Section "主程序与雾凇拼音" SecMain
   SectionIn RO
   StrCpy $InstallErrors ""
+  StrCpy $NeedReboot "0"
 
   ; 根据安装路径所在盘符确定用户数据目录（默认 D:\Rime\UserData）
   StrCpy $0 $INSTDIR 2
@@ -96,6 +98,19 @@ Section "主程序与雾凇拼音" SecMain
   Delete "$INSTDIR\weaselARM64X.ime"
   Delete "$INSTDIR\data\preview\*.png"
   RMDir "$INSTDIR\data\preview"
+
+  ;    处理被已打开应用占用的旧版 weaselx64.dll / weasel.dll：安全重命名并登记重启清理，确保新版 100% 写入
+  DetailPrint "正在检查并安全释放被占用中的旧版输入法 DLL 组件..."
+  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\install_helpers.ps1" -Action StageLockedDlls -TargetDir "$INSTDIR"'
+  Pop $R0
+  ${If} $R0 == 3010
+    StrCpy $NeedReboot "1"
+    SetRebootFlag true
+    DetailPrint "检测到有应用正在加载旧版输入法 DLL，已启用无缝热替换（重启应用或重启系统后彻底生效）。"
+  ${ElseIf} $R0 != 0
+    DetailPrint "错误：替换被占用的旧版 DLL 失败 (退出码 $R0)。"
+    StrCpy $InstallErrors "$InstallErrors$\r$\n- 替换被占用的旧版 DLL 失败 (退出码 $R0)"
+  ${EndIf}
 
   DetailPrint "正在安装小狼毫 ${APP_VERSION} 核心文件至 $INSTDIR ..."
   SetOutPath "$INSTDIR"
@@ -209,7 +224,7 @@ Section "主程序与雾凇拼音" SecMain
   Exec 'explorer.exe "$INSTDIR\WeaselServer.exe"'
   Exec '"$INSTDIR\RimeIceUpdater.exe" --fx-daemon'
   Sleep 1500
-  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\install_helpers.ps1" -Action VerifyDeployAndServer -TargetDir "$UserDataDir"'
+  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\install_helpers.ps1" -Action VerifyDeployAndServer -TargetDir "$UserDataDir" -SyncDir "$INSTDIR"'
   Pop $R0
   ${If} $R0 != 0
     StrCpy $InstallErrors "$InstallErrors$\r$\n- 安装验收未通过（请检查 build 词库/皮肤产物、TSF 注册与 WeaselServer 服务状态）"
@@ -242,6 +257,9 @@ Section "主程序与雾凇拼音" SecMain
     DetailPrint "安装已完成，但存在以下异常步骤：$InstallErrors"
     SetErrorLevel 1
     MessageBox MB_ICONEXCLAMATION|MB_OK "安装已完成，但以下关键验收项未通过：$InstallErrors$\r$\n$\r$\n请尝试以桌面登录账号运行开始菜单中的「重新部署雾凇拼音」，或在 Windows 输入法设置中手动确认小狼毫。"
+  ${ElseIf} $NeedReboot == "1"
+    DetailPrint "安装与全部验收通过！检测到部分运行中的应用曾加载旧版 DLL，建议重启电脑或重启对应软件。"
+    MessageBox MB_ICONINFORMATION|MB_OK "小狼毫 ${APP_VERSION} 融合版已安装并验收通过！$\r$\n$\r$\n检测到部分已打开的软件正在使用旧版输入法组件，新内核已安全就绪。$\r$\n为避免跨版本候选框显示异常，请「重启电脑」或关闭并重新打开正在打字的软件。"
   ${Else}
     DetailPrint "安装、TSF 注册、权限隔离、词库皮肤编译与服务存活全部验收通过！"
   ${EndIf}
