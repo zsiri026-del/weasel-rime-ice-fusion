@@ -89,7 +89,7 @@ def prepare_rime_ice(zip_path: str, commit_sha: str, commit_date: str, commit_ms
             raise RuntimeError("No rime-ice files extracted from ZIP.")
 
         manifest = {
-            "weasel_version": "0.17.4",
+            "weasel_version": "0.18.0",
             "commit_sha": commit_sha,
             "commit_date": commit_date,
             "commit_message": commit_msg,

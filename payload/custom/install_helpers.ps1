@@ -6,7 +6,7 @@
     [string]$TargetDir = '',
     [string]$SyncDir = '',
     [string]$Drive = 'D:',
-    [string]$Version = '0.17.4'
+    [string]$Version = '0.18.0'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -95,7 +95,7 @@ switch ($Action) {
             "distribution_version: $Version"
             "install_time: `"$today`""
             'installation_id: "weasel-rime-ice"'
-            'rime_version: 1.13.1'
+            'rime_version: 1.18.0'
             "sync_dir: '$Drive/Rime/Sync'"
         ) -join "`r`n"
         $content += "`r`n"

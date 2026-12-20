@@ -139,8 +139,8 @@ namespace RimeIceUpdater
 
     public class MainForm : Form
     {
-        private const string FALLBACK_WEASEL_VER = "0.17.4";
-        private const string LOCAL_FUSION_VER = "1.2.3";
+        private const string FALLBACK_WEASEL_VER = "0.18.0";
+        private const string LOCAL_FUSION_VER = "1.3.0";
         private const string FUSION_REPO = "zsiri026-del/weasel-rime-ice-fusion";
         private static readonly string[] ProtectedExact = new[]
         {
@@ -582,7 +582,7 @@ namespace RimeIceUpdater
 
             if (string.IsNullOrWhiteSpace(_userDir))
             {
-                // 与小狼毫 0.17.4 原生 WeaselUserDataPath() 回退规则保持完全一致，避免与 WeaselDeployer 目录错位
+                // 与小狼毫 0.18.0 原生 WeaselUserDataPath() 回退规则保持完全一致，避免与 WeaselDeployer 目录错位
                 _userDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rime");
                 _startupWarnings.Add("未从 HKCU 读取到 RimeUserDir，已按小狼毫原生规则回退至：" + _userDir);
             }
@@ -603,6 +603,10 @@ namespace RimeIceUpdater
                         _localWeaselVer = fvi.ProductVersion.Trim();
                     else if (!string.IsNullOrWhiteSpace(fvi.FileVersion))
                         _localWeaselVer = fvi.FileVersion.Trim();
+                    else if (fvi.ProductMajorPart > 0 || fvi.ProductMinorPart > 0 || fvi.ProductBuildPart > 0)
+                        _localWeaselVer = string.Format("{0}.{1}.{2}", fvi.ProductMajorPart, fvi.ProductMinorPart, fvi.ProductBuildPart);
+                    else if (fvi.FileMajorPart > 0 || fvi.FileMinorPart > 0 || fvi.FileBuildPart > 0)
+                        _localWeaselVer = string.Format("{0}.{1}.{2}", fvi.FileMajorPart, fvi.FileMinorPart, fvi.FileBuildPart);
                 }
             }
             catch (Exception ex)

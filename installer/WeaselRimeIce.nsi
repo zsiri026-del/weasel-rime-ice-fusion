@@ -1,5 +1,5 @@
 ; ============================================================================
-; 小狼毫 (rime/weasel 0.17.4) × 雾凇拼音 (iDvel/rime-ice) 一体化安装脚本
+; 小狼毫 (rime/weasel 0.18.0) × 雾凇拼音 (iDvel/rime-ice) 一体化安装脚本
 ; ============================================================================
 
 Unicode true
@@ -9,7 +9,7 @@ Unicode true
 !include "x64.nsh"
 
 !define APP_NAME "小狼毫雾凇拼音融合版"
-!define APP_VERSION "0.17.4"
+!define APP_VERSION "0.18.0"
 !define APP_PUBLISHER "Rime Weasel + iDvel rime-ice"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\WeaselRimeIce"
 
@@ -88,6 +88,15 @@ Section "主程序与雾凇拼音" SecMain
   Sleep 600
 
   ; 1. 复制小狼毫核心文件（默认原生 64 位，32 位系统自动覆盖为 x86）
+  ;    清理旧版 0.17.x 遗留的废弃 .ime 与 preview 目录（0.18.0 已全面迁移至 TSF 与动态预览）
+  Delete "$INSTDIR\weasel.ime"
+  Delete "$INSTDIR\weaselx64.ime"
+  Delete "$INSTDIR\weaselARM.ime"
+  Delete "$INSTDIR\weaselARM64.ime"
+  Delete "$INSTDIR\weaselARM64X.ime"
+  Delete "$INSTDIR\data\preview\*.png"
+  RMDir "$INSTDIR\data\preview"
+
   DetailPrint "正在安装小狼毫 ${APP_VERSION} 核心文件至 $INSTDIR ..."
   SetOutPath "$INSTDIR"
   File /r "..\payload\weasel\*.*"
@@ -280,6 +289,7 @@ Section "Uninstall"
   Delete "$INSTDIR\WeaselServer.exe"
   Delete "$INSTDIR\WeaselDeployer.exe"
   Delete "$INSTDIR\WeaselSetup.exe"
+  Delete "$INSTDIR\WeaselLanguageProfile.ps1"
   Delete "$INSTDIR\RimeIceUpdater.exe"
   Delete "$INSTDIR\register_zh_cn_tsf.ps1"
   Delete "$INSTDIR\install_helpers.ps1"
